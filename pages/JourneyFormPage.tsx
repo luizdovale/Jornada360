@@ -5,7 +5,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { useJourneys } from '../contexts/JourneyContext';
 import { useToast } from '../hooks/useToast';
 import { Journey } from '../types';
-import { formatMinutesToHours, getLocalDateString, getTripLabel } from '../lib/utils';
+import { getLocalDateString, getTripLabel } from '../lib/utils';
 import DateField from '../components/ui/DateField';
 import { ArrowLeft } from 'lucide-react';
 import StatusBarTint from '../components/layout/StatusBarTint';
@@ -270,11 +270,6 @@ const JourneyFormPage: React.FC = () => {
     if (!ready) return <div className="p-6 text-center">Carregando...</div>;
 
     const isWork = dayType === 'trabalho';
-    const hasMeal = !formData.no_meal && Boolean(formData.meal_start || formData.meal_end);
-    const totalMinutes = minutesBetween(formData.start_at, formData.end_at)
-        - (isWork && hasMeal ? minutesBetween(formData.meal_start, formData.meal_end) : 0)
-        - (isWork ? Number(formData.rest_duration) || 0 : 0);
-    const saveLabel = formData.is_day_off ? 'Salvar folga' : `Salvar jornada · ${formatMinutesToHours(Math.max(0, totalMinutes))}`;
     const tripLabel = getTripLabel(settingsAt && formData.date ? settingsAt(formData.date) : settings);
 
     return (
@@ -419,7 +414,7 @@ const JourneyFormPage: React.FC = () => {
                 style={{ paddingBottom: 'calc(0.75rem + env(safe-area-inset-bottom))' }}
             >
                 <button type="submit" form="journey-form" disabled={loading} className="mx-auto block h-12 w-full max-w-md rounded-xl bg-primary text-sm font-bold text-white transition active:scale-[0.98] disabled:opacity-70 md:max-w-2xl">
-                    {loading ? 'Salvando...' : saveLabel}
+                    {loading ? 'Salvando...' : 'Salvar'}
                 </button>
             </div>
         </div>
