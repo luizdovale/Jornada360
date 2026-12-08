@@ -14,6 +14,7 @@ export interface Journey {
   is_feriado: boolean;
   is_day_off?: boolean;
   is_plantao?: boolean;
+  is_folga_trabalhada?: boolean;
   km_start?: number;
   km_end?: number;
   deliveries?: number;

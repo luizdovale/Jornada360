@@ -287,22 +287,25 @@ const ReportsPage: React.FC = () => {
                 const summaryText = `Dias Trabalhados: ${summary.totalDiasTrabalhados} | HE 50%: ${formatMinutesToHours(summary.horasExtras50)}  |  HE 100%: ${formatMinutesToHours(summary.horasExtras100)}  |  Adic. Noturno: ${formatMinutesToHours(summary.adicionalNoturno)}`;
                 doc.text(summaryText, margin, 53);
 
+                const sorted = filtered.sort((a, b) => a.date.localeCompare(b.date));
+                const workedDaysOff = sorted.filter(j => j.is_folga_trabalhada && !j.is_day_off).length;
+                if (workedDaysOff) doc.text(`Folgas trabalhadas: ${workedDaysOff} (destacadas na tabela, horas a 100%)`, margin, 58);
+
                 const tableColumn = ["Data", tripLabel, "Início", "Fim", "Refeição", "HE 50%", "HE 100%", "Noturno", "Obs"];
-                const tableRows = filtered
-                    .sort((a, b) => a.date.localeCompare(b.date))
+                const tableRows = sorted
                     .map(j => {
                         const c = calculateJourney(j, settingsAt(j.date));
                         const d = new Date(j.date + 'T00:00:00').toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
                         if (j.is_day_off) return [d, j.rv_number || "-", "FOLGA", "FOLGA", "FOLGA", "FOLGA", "FOLGA", "FOLGA", j.notes || ""];
                         const mealLabel = j.is_plantao ? "PLANTÃO" : `${j.meal_start || '00:00'} - ${j.meal_end || '00:00'}`;
-                        return [d, j.rv_number || "-", j.start_at || '00:00', j.end_at || '00:00', mealLabel, formatMinutesToHours(c.horasExtras50), formatMinutesToHours(c.horasExtras100), formatMinutesToHours(c.adicionalNoturno), j.notes || ""];
+                        return [d, j.rv_number || "-", j.start_at || '00:00', j.end_at || '00:00', mealLabel, formatMinutesToHours(c.horasExtras50), formatMinutesToHours(c.horasExtras100), formatMinutesToHours(c.adicionalNoturno), [j.is_folga_trabalhada ? "FOLGA TRABALHADA" : "", j.notes || ""].filter(Boolean).join(" - ")];
                     });
 
                 // @ts-ignore
                 doc.autoTable({ 
                     head: [tableColumn], 
                     body: tableRows, 
-                    startY: 58, 
+                    startY: workedDaysOff ? 63 : 58, 
                     theme: 'grid', 
                     headStyles: { fillColor: titleColor, fontSize: 8, halign: 'center' },
                     bodyStyles: { fontSize: 7, halign: 'center' },
@@ -318,6 +321,10 @@ const ReportsPage: React.FC = () => {
                         8: { halign: 'left' }
                     },
                     didParseCell: (data: any) => {
+                        const rowJourney = data.section === 'body' ? sorted[data.row.index] : undefined;
+                        if (rowJourney?.is_folga_trabalhada && !rowJourney.is_day_off) {
+                            data.cell.styles.fillColor = [254, 243, 199]; // Amber-100
+                        }
                         if (data.cell.text && data.cell.text.includes('FOLGA')) {
                             data.cell.styles.textColor = [220, 38, 38]; // Red-600
                             data.cell.styles.fontStyle = 'bold';

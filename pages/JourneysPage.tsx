@@ -60,6 +60,9 @@ const JourneyItem: React.FC<{
         statusColorClass = 'text-red-600 font-bold';
         cardBorderClass = 'border-red-200';
         bgColorClass = 'bg-red-50/30'; 
+    } else if (journey.is_folga_trabalhada) {
+        statusLabel = 'Folga trabalhada';
+        statusColorClass = 'text-yellow-600 font-bold';
     } else if (journey.is_plantao) {
         statusLabel = 'PLANTÃO';
         statusColorClass = 'text-primary font-bold';

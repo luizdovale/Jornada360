@@ -38,6 +38,7 @@ type JourneyFormState = Omit<
     deliveries: number | string;
     is_day_off: boolean;
     is_plantao: boolean;
+    is_folga_trabalhada: boolean;
     no_meal: boolean;
     meal_start: string;
     meal_end: string;
@@ -54,6 +55,7 @@ const getEmptyForm = (): JourneyFormState => ({
     is_feriado: false,
     is_day_off: false,
     is_plantao: false,
+    is_folga_trabalhada: false,
     no_meal: false,
     km_start: '',
     km_end: '',
@@ -73,6 +75,7 @@ const journeyToForm = (journey: Journey): JourneyFormState => ({
     is_feriado: journey.is_feriado,
     is_day_off: journey.is_day_off || false,
     is_plantao: journey.is_plantao || false,
+    is_folga_trabalhada: journey.is_folga_trabalhada || false,
     no_meal: journey.meal_duration === 0,
     km_start: journey.km_start || '',
     km_end: journey.km_end || '',
@@ -125,7 +128,7 @@ const JourneyFormPage: React.FC = () => {
     // Rascunho: um para a jornada nova e um para cada jornada em edição.
     const draftKey = isEditing ? `${DRAFT_KEY}:${id}` : DRAFT_KEY;
 
-    const [formData, setFormData] = useState<JourneyFormState>(() => (!isEditing && readDraft(DRAFT_KEY)) || getEmptyForm());
+    const [formData, setFormData] = useState<JourneyFormState>(() => ({ ...getEmptyForm(), ...(!isEditing ? readDraft(DRAFT_KEY) : null) }));
     const [draftRestored, setDraftRestored] = useState(() => !isEditing && Boolean(readDraft(DRAFT_KEY)));
     const [loading, setLoading] = useState(false);
     const [ready, setReady] = useState(false);
@@ -182,6 +185,7 @@ const JourneyFormPage: React.FC = () => {
             // Se marcar Folga, desmarca Plantão
             if (name === 'is_day_off' && checked) {
                 nextState.is_plantao = false;
+                nextState.is_folga_trabalhada = false;
             }
 
             // Se marcar Plantão, desmarca Folga mas MANTÉM Feriado se já estiver marcado
@@ -328,6 +332,9 @@ const JourneyFormPage: React.FC = () => {
                         />
                     </div>
                     <Switch label="Feriado" name="is_feriado" checked={formData.is_feriado} onChange={handleChange} />
+                    {!formData.is_day_off && (
+                        <Switch label="Folga trabalhada" name="is_folga_trabalhada" checked={formData.is_folga_trabalhada} onChange={handleChange} />
+                    )}
                 </Group>
 
                 {!formData.is_day_off && (

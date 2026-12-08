@@ -125,9 +125,9 @@ export const calculateJourney = (journey: Journey, settings: Settings): JourneyC
     let horasExtras50 = 0;
     let horasExtras100 = 0;
 
-    // Lógica de Prioridade: Feriado > Plantão > Normal
-    if (journey.is_feriado) {
-        // Se é feriado, tudo é 100%, independente de ser plantão
+    // Lógica de Prioridade: Feriado ou folga trabalhada > Plantão > Normal
+    if (journey.is_feriado || journey.is_folga_trabalhada) {
+        // Feriado ou folga trabalhada: tudo é 100%, independente de ser plantão
         horasExtras100 = totalTrabalhado;
         horasExtras50 = 0;
     } else if (journey.is_plantao) {

@@ -74,6 +74,8 @@ const RecentJourneyItem: React.FC<{
                         <p className="font-semibold text-sm text-primary-dark">{date.toLocaleDateString('pt-BR', { weekday: 'long' })}</p>
                         {journey.is_day_off ? (
                             <p className="text-xs text-red-600 font-bold uppercase tracking-tighter">FOLGA</p>
+                        ) : journey.is_folga_trabalhada ? (
+                            <p className="text-xs text-yellow-600 font-bold">Folga trabalhada · {formatMinutesToHours(calcs.totalTrabalhado)}</p>
                         ) : journey.is_plantao ? (
                             <p className="text-xs text-primary font-bold uppercase tracking-tighter flex items-center gap-1"><Shield className="w-3 h-3" /> PLANTÃO</p>
                         ) : (
