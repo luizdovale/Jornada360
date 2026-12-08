@@ -37,7 +37,7 @@ const ScheduleWeekPreview: React.FC<ScheduleWeekPreviewProps> = ({
     const isDark = variant === 'dark';
 
     return (
-        <div className={isDark ? 'bg-white/5 p-4 rounded-2xl border border-white/10' : 'bg-white p-4 rounded-2xl border border-gray-100'}>
+        <div className={isDark ? 'bg-white/5 p-4 rounded-2xl border border-white/10' : 'bg-white p-4 rounded-xl shadow-soft'}>
             {label && <p className={`text-xs mb-3 ${isDark ? 'text-gray-400' : 'text-muted-foreground'}`}>{label}</p>}
             <div className="grid gap-1.5" style={{ gridTemplateColumns: `repeat(${days}, minmax(0, 1fr))` }}>
                 {previewDays.map((d, i) => (
@@ -47,8 +47,9 @@ const ScheduleWeekPreview: React.FC<ScheduleWeekPreviewProps> = ({
                         </span>
                         <div className={`w-full aspect-square rounded-lg flex items-center justify-center text-[11px] font-bold
                             ${d.type === 'work'
-                                ? (isDark ? 'bg-accent text-primary-dark' : 'bg-blue-100 text-blue-800')
+                                ? (isDark ? 'bg-accent text-primary-dark' : 'bg-primary text-white')
                                 : (isDark ? 'bg-white/10 text-gray-300' : 'bg-green-100 text-green-800')}
+                            ${!isDark && i === 0 ? 'ring-2 ring-accent ring-offset-1' : ''}
                         `}>
                             {d.date.getDate()}
                         </div>
@@ -57,7 +58,7 @@ const ScheduleWeekPreview: React.FC<ScheduleWeekPreviewProps> = ({
             </div>
             <div className={`flex items-center gap-4 mt-3 text-[11px] ${isDark ? 'text-gray-400' : 'text-muted-foreground'}`}>
                 <span className="flex items-center gap-1.5">
-                    <span className={`w-2.5 h-2.5 rounded-sm inline-block ${isDark ? 'bg-accent' : 'bg-blue-100'}`} /> Trabalho
+                    <span className={`w-2.5 h-2.5 rounded-sm inline-block ${isDark ? 'bg-accent' : 'bg-primary'}`} /> Trabalho
                 </span>
                 <span className="flex items-center gap-1.5">
                     <span className={`w-2.5 h-2.5 rounded-sm inline-block ${isDark ? 'bg-white/10' : 'bg-green-100'}`} /> Folga

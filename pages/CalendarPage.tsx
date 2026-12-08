@@ -7,6 +7,7 @@ import { supabase } from '../lib/supabaseClient';
 import { getDayTypeForScale, getLocalDateString } from '../lib/utils';
 import { ChevronLeft, ChevronRight, Lock, Gift, Loader2 } from 'lucide-react';
 import ScheduleWeekPreview from '../components/ui/ScheduleWeekPreview';
+import ScreenHeader from '../components/layout/ScreenHeader';
 
 const monthKey = (date: Date) => getLocalDateString(new Date(date.getFullYear(), date.getMonth(), 1));
 const monthLabel = (key: string) => new Date(key + 'T00:00:00').toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' });
@@ -130,8 +131,8 @@ export const CalendarPageContent: React.FC<{ isWidget?: boolean }> = ({ isWidget
 
     if (!settings || !settings.escala_start_date) {
         return (
-            <div className="text-center p-4">
-                <p className="text-muted-foreground">Configure sua escala e o primeiro dia de trabalho para visualizar o calendário.</p>
+            <div className="rounded-xl bg-white px-4 py-10 text-center shadow-soft">
+                <p className="text-sm text-muted-foreground">Configure sua escala e o primeiro dia de trabalho para visualizar o calendário.</p>
             </div>
         );
     }
@@ -143,40 +144,31 @@ export const CalendarPageContent: React.FC<{ isWidget?: boolean }> = ({ isWidget
 
     const isUnlocked = isPro || sessionUnlockedMonth === shownMonth;
 
+    // Escala vigente em cada dia: trocar de escala não muda os meses passados.
+    const dayTypes = days.map(day => {
+        const date = new Date(year, month, day);
+        return getDayTypeForScale(date, settingsAt ? settingsAt(getLocalDateString(date)) : settings);
+    });
+    const counts = [
+        { label: 'Dias de trabalho', value: dayTypes.filter(type => type === 'work').length },
+        { label: 'Folgas', value: dayTypes.filter(type => type === 'off').length },
+    ];
+
     const monthGrid = (
-        <>
+        <div className="rounded-xl bg-white px-2 py-4 shadow-soft">
             <div className="grid grid-cols-7 gap-y-2 text-center text-sm">
-                {weekDays.map((day, i) => <div key={i} className="font-bold text-muted-foreground">{day}</div>)}
+                {weekDays.map((day, i) => <div key={i} className="text-xs font-semibold text-muted-foreground">{day}</div>)}
 
                 {emptyDays.map((_, i) => <div key={`empty-${i}`}></div>)}
 
                 {days.map(day => {
-                    const date = new Date(year, month, day);
-                    // Escala vigente naquele dia: trocar de escala não muda os meses passados.
-                    const dayType = getDayTypeForScale(date, settingsAt ? settingsAt(getLocalDateString(date)) : settings);
-
-                    let bgColor = 'bg-transparent';
-                    let textColor = 'text-gray-800';
-
-                    if (dayType === 'work') {
-                        bgColor = 'bg-blue-100';
-                        textColor = 'text-blue-800 font-semibold';
-                    } else if (dayType === 'off') {
-                        bgColor = 'bg-green-100';
-                        textColor = 'text-green-800 font-semibold';
-                    }
-
-                    // Highlight today
-                    const today = new Date();
-                    const isToday = today.getDate() === day && today.getMonth() === month && today.getFullYear() === year;
-
-                    if (isToday) {
-                        bgColor = 'bg-primary';
-                        textColor = 'text-white';
-                    }
+                    const dayType = dayTypes[day - 1];
+                    const color = dayType === 'work' ? 'bg-primary text-white' : dayType === 'off' ? 'bg-green-100 text-green-800' : 'text-gray-800';
+                    // Hoje ganha um anel, sem perder a cor de trabalho ou folga.
+                    const isToday = now.getDate() === day && now.getMonth() === month && now.getFullYear() === year;
 
                     return (
-                        <div key={day} className={`w-8 h-8 mx-auto rounded-full flex items-center justify-center ${bgColor} ${textColor}`}>
+                        <div key={day} aria-current={isToday ? 'date' : undefined} className={`mx-auto flex h-9 w-9 max-[360px]:h-8 max-[360px]:w-8 items-center justify-center rounded-full font-medium ${color} ${isToday ? 'ring-2 ring-accent ring-offset-2' : ''}`}>
                             {day}
                         </div>
                     );
@@ -184,46 +176,47 @@ export const CalendarPageContent: React.FC<{ isWidget?: boolean }> = ({ isWidget
             </div>
 
             <div className="mt-4 flex items-center justify-center gap-4 text-xs">
-                <div className="flex items-center gap-2">
-                    <span className="w-3 h-3 rounded-full bg-blue-100"></span>
-                    <span>Trabalho</span>
-                </div>
-                 <div className="flex items-center gap-2">
-                    <span className="w-3 h-3 rounded-full bg-green-100"></span>
-                    <span>Folga</span>
-                </div>
+                <span className="flex items-center gap-1.5"><span className="h-3 w-3 rounded-full bg-primary" />Trabalho</span>
+                <span className="flex items-center gap-1.5"><span className="h-3 w-3 rounded-full bg-green-100 ring-1 ring-green-300" />Folga</span>
+                <span className="flex items-center gap-1.5"><span className="h-3 w-3 rounded-full ring-2 ring-inset ring-accent" />Hoje</span>
             </div>
-        </>
+        </div>
     );
 
+    const arrowStyle = 'flex h-11 w-11 items-center justify-center rounded-lg text-primary-dark active:bg-primary-light';
+
     return (
-        <div className="w-full space-y-5">
+        <div className="w-full space-y-3">
             {/* Free: a semana atual continua sempre visível. */}
             {!isPro && (
                 <ScheduleWeekPreview settings={settings} settingsAt={settingsAt ?? undefined} label="Sua semana" />
             )}
 
             <div
-                className="w-full select-none" // select-none evita selecionar texto ao arrastar
+                className="w-full select-none space-y-3" // select-none evita selecionar texto ao arrastar
                 onTouchStart={onTouchStart}
                 onTouchMove={onTouchMove}
                 onTouchEnd={onTouchEnd}
             >
-                <div className="flex justify-between items-center mb-4">
-                    <h3 className="font-bold text-lg text-primary-dark capitalize">{monthName} <span className="text-muted-foreground font-normal">{year}</span></h3>
-                    {!isWidget && (
-                        <div className="flex items-center gap-2">
-                            <button onClick={() => changeMonth(-1)} aria-label="Mês anterior" className="p-1 rounded-full hover:bg-gray-200"><ChevronLeft className="w-5 h-5" /></button>
-                            <button onClick={() => changeMonth(1)} aria-label="Próximo mês" className="p-1 rounded-full hover:bg-gray-200"><ChevronRight className="w-5 h-5" /></button>
-                        </div>
-                    )}
+                <div className="flex items-center justify-between rounded-xl bg-white px-1 py-0.5 shadow-soft">
+                    <button type="button" onClick={() => changeMonth(-1)} aria-label="Mês anterior" className={arrowStyle}><ChevronLeft className="w-5 h-5" /></button>
+                    <h2 className="text-base font-semibold capitalize text-primary-dark">{monthName} {year}</h2>
+                    <button type="button" onClick={() => changeMonth(1)} aria-label="Próximo mês" className={arrowStyle}><ChevronRight className="w-5 h-5" /></button>
                 </div>
 
                 {isUnlocked ? (
                     <>
                         {monthGrid}
+                        <div className="mt-3 divide-y divide-gray-100 rounded-xl bg-white shadow-soft">
+                            {counts.map(count => (
+                                <div key={count.label} className="flex min-h-[48px] items-center justify-between px-4 text-sm text-primary-dark">
+                                    <span>{count.label}</span>
+                                    <span className="font-semibold">{count.value}</span>
+                                </div>
+                            ))}
+                        </div>
                         {!isPro && (
-                            <p className="mt-4 flex items-start gap-2 text-xs text-gray-500 leading-relaxed">
+                            <p className="mt-3 flex items-start gap-2 px-4 text-xs text-gray-500 leading-relaxed">
                                 <Gift className="w-4 h-4 flex-shrink-0 text-primary" />
                                 <span>Visualização grátis de {usageMonthName}: este mês fica visível enquanto você estiver nesta tela. Ao sair, ele volta a ficar bloqueado. Renova em 1º de {nextMonthName}.</span>
                             </p>
@@ -236,7 +229,7 @@ export const CalendarPageContent: React.FC<{ isWidget?: boolean }> = ({ isWidget
                             {monthGrid}
                         </div>
                         <div className="absolute inset-0 flex items-center justify-center p-2">
-                            <div className="w-full bg-white border border-gray-200 rounded-2xl shadow-sm p-4 text-center space-y-3">
+                            <div className="w-full bg-white rounded-xl shadow-soft p-4 text-center space-y-3">
                                 <div className="w-9 h-9 mx-auto rounded-full bg-primary-light flex items-center justify-center">
                                     <Lock className="w-4 h-4 text-primary" />
                                 </div>
@@ -264,7 +257,7 @@ export const CalendarPageContent: React.FC<{ isWidget?: boolean }> = ({ isWidget
                                 <button
                                     type="button"
                                     onClick={() => navigate('/subscription')}
-                                    className="w-full h-10 rounded-lg border border-gray-300 bg-white text-sm font-semibold text-primary-dark hover:bg-gray-50 transition-colors"
+                                    className="w-full h-10 rounded-lg bg-primary-light text-sm font-semibold text-primary-dark transition-colors"
                                 >
                                     Assinar PRO
                                 </button>
@@ -279,10 +272,15 @@ export const CalendarPageContent: React.FC<{ isWidget?: boolean }> = ({ isWidget
 
 
 const CalendarPage: React.FC = () => {
+    const navigate = useNavigate();
+
     return (
-        <div className="space-y-6">
-            <h1 className="text-title-lg text-primary-dark">Calendário de Escala</h1>
-            <div className="bg-white p-6 rounded-2xl shadow-soft">
+        <div className="min-h-screen bg-background text-foreground font-sans">
+            <ScreenHeader title="Calendário" onBack={() => navigate('/')} />
+            <div
+                className="mx-auto max-w-md px-4 pt-4 md:max-w-2xl"
+                style={{ paddingBottom: 'calc(2rem + env(safe-area-inset-bottom))' }}
+            >
                 <CalendarPageContent />
             </div>
         </div>
