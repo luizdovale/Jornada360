@@ -7,7 +7,8 @@ import { Journey } from '../types';
 import { calculateJourney, formatMinutesToHours, getLocalDateString, getTripLabel } from '../lib/utils';
 import Skeleton from '../components/ui/Skeleton';
 import ConfirmationModal from '../components/ui/ConfirmationModal';
-import { Plus, Edit2, Trash2, Filter, ArrowDownUp, Clock, ListX, ChevronDown, FileText, StickyNote, Coffee, Shield, Package, Moon } from 'lucide-react';
+import ScreenHeader from '../components/layout/ScreenHeader';
+import { Plus, Edit2, Trash2, ListX, ChevronDown } from 'lucide-react';
 
 const JourneyItem: React.FC<{ 
     journey: Journey, 
@@ -45,149 +46,98 @@ const JourneyItem: React.FC<{
         }
     }
     
-    const handleActionClick = (e: React.MouseEvent, action: () => void) => {
-        e.stopPropagation();
-        action();
-    };
-
-    let statusLabel = 'Dia Normal';
+    let statusLabel = 'Dia normal';
     let statusColorClass = 'text-primary-dark';
-    let cardBorderClass = 'border-transparent';
-    let bgColorClass = 'bg-white';
 
     if (journey.is_day_off) {
-        statusLabel = 'FOLGA';
-        statusColorClass = 'text-red-600 font-bold';
-        cardBorderClass = 'border-red-200';
-        bgColorClass = 'bg-red-50/30'; 
+        statusLabel = 'Folga';
+        statusColorClass = 'text-red-700';
     } else if (journey.is_folga_trabalhada) {
         statusLabel = 'Folga trabalhada';
-        statusColorClass = 'text-yellow-600 font-bold';
+        statusColorClass = 'text-yellow-700';
     } else if (journey.is_plantao) {
-        statusLabel = 'PLANTÃO';
-        statusColorClass = 'text-primary font-bold';
+        statusLabel = 'Plantão';
     } else if (journey.is_feriado) {
         statusLabel = 'Feriado';
-        statusColorClass = 'text-yellow-600 font-bold';
+        statusColorClass = 'text-yellow-700';
     }
 
+    const hhmm = (time?: string) => (time || '--:--').slice(0, 5);
+
+    const stats = [
+        { label: 'Trab.', value: formatMinutesToHours(calcs.totalTrabalhado) },
+        { label: '50%', value: formatMinutesToHours(calcs.horasExtras50) },
+        { label: '100%', value: formatMinutesToHours(calcs.horasExtras100) },
+        { label: 'Noturno', value: formatMinutesToHours(calcs.adicionalNoturno) },
+        ...(settings.km_enabled && !journey.is_plantao ? [{ label: 'KM', value: calcs.kmRodados.toFixed(1) }] : []),
+    ];
+
+    const details: { label: string; value: React.ReactNode }[] = [];
+    if (journey.is_day_off && settings.km_enabled && calcs.kmRodados > 0) details.push({ label: 'KM rodados', value: calcs.kmRodados.toFixed(1) });
+    if (journey.deliveries !== undefined && journey.deliveries > 0) details.push({ label: 'Entregas', value: journey.deliveries });
+    if (!journey.is_day_off && !journey.is_plantao && journey.meal_start && journey.meal_end) details.push({ label: 'Refeição', value: `${hhmm(journey.meal_start)} - ${hhmm(journey.meal_end)}` });
+    if (journey.rv_number && !journey.is_plantao) details.push({ label: getTripLabel(daySettings), value: journey.rv_number });
+    if (journey.notes) details.push({ label: 'Observação', value: journey.notes });
+
     return (
-        <div 
-            onClick={onToggleExpand} 
-            className={`${bgColorClass} rounded-2xl shadow-soft p-4 flex flex-col gap-3 cursor-pointer transition-all hover:shadow-md border ${cardBorderClass}`}
-        >
-            <div className="flex justify-between items-start">
-                <div className="flex items-center gap-3">
-                    <div className="text-center w-12 flex-shrink-0">
-                        <p className="text-xs text-muted-foreground uppercase">{dayOfWeek}</p>
-                        <p className="text-xl font-bold text-primary-dark">{day}</p>
-                    </div>
-                    <div>
-                        <p className={`text-sm flex items-center gap-1 ${statusColorClass}`}>
-                            {journey.is_plantao && <Shield className="w-3 h-3"/>}
-                            {statusLabel}
-                        </p>
-                        <div className="flex items-center gap-2 text-sm text-muted-foreground mt-0.5">
-                            <Clock className="w-4 h-4" />
-                            {journey.is_day_off ? (
-                                <span className="font-medium">-- : --</span>
-                            ) : (
-                                <span>{journey.start_at} - {journey.end_at}</span>
-                            )}
+        <div>
+            <button type="button" onClick={onToggleExpand} aria-expanded={isExpanded} className="flex w-full items-center gap-3 px-4 py-2.5 text-left">
+                <span className="w-9 flex-shrink-0 text-center">
+                    <span className="block text-xs text-muted-foreground">{dayOfWeek.replace('.', '')}</span>
+                    <span className="block text-lg font-semibold leading-tight text-primary-dark">{day}</span>
+                </span>
+                <span className="min-w-0 flex-1">
+                    <span className={`block truncate text-sm font-medium ${statusColorClass}`}>{statusLabel}</span>
+                    <span className="block text-xs text-muted-foreground">
+                        {journey.is_day_off ? 'Sem horário' : `${hhmm(journey.start_at)} - ${hhmm(journey.end_at)}`}
+                    </span>
+                </span>
+                <span className="text-sm font-semibold text-primary-dark">
+                    {journey.is_day_off ? '—' : formatMinutesToHours(calcs.totalTrabalhado)}
+                </span>
+                <ChevronDown className={`w-4 h-4 flex-shrink-0 text-gray-400 transition-transform ${isExpanded ? 'rotate-180' : ''}`} />
+            </button>
+
+            {isExpanded && (
+                <div className="px-4 pb-3">
+                    {!journey.is_day_off && (
+                        <div className="mb-2 flex rounded-lg bg-primary-light/60 py-2">
+                            {stats.map(stat => (
+                                <div key={stat.label} className="min-w-0 flex-1 text-center">
+                                    <p className="text-xs font-semibold text-primary-dark">{stat.value}</p>
+                                    <p className="text-[11px] text-muted-foreground">{stat.label}</p>
+                                </div>
+                            ))}
                         </div>
+                    )}
+                    {details.map(detail => (
+                        <div key={detail.label} className="flex justify-between gap-4 py-1 text-sm">
+                            <span className="text-muted-foreground">{detail.label}</span>
+                            <span className="min-w-0 break-words text-right text-primary-dark">{detail.value}</span>
+                        </div>
+                    ))}
+                    <div className="mt-2 flex gap-2">
+                        <button type="button" onClick={() => onEdit(journey.id)} className="flex h-10 flex-1 items-center justify-center gap-1.5 rounded-lg bg-primary-light text-sm font-semibold text-primary-dark">
+                            <Edit2 className="w-4 h-4" />Editar
+                        </button>
+                        <button type="button" onClick={() => onDelete(journey.id)} className="flex h-10 flex-1 items-center justify-center gap-1.5 rounded-lg bg-red-50 text-sm font-semibold text-red-700">
+                            <Trash2 className="w-4 h-4" />Excluir
+                        </button>
                     </div>
                 </div>
-                 <div className="flex items-center gap-2">
-                    <button onClick={(e) => handleActionClick(e, () => onEdit(journey.id))} className="text-primary/70 hover:text-primary p-2 rounded-full hover:bg-primary-light transition-colors"><Edit2 className="w-4 h-4"/></button>
-                    <button onClick={(e) => handleActionClick(e, () => onDelete(journey.id))} className="text-red-500 hover:text-red-700 p-2 rounded-full hover:bg-red-50 transition-colors"><Trash2 className="w-4 h-4"/></button>
-                    <ChevronDown className={`w-5 h-5 text-muted-foreground transition-transform duration-300 ${isExpanded ? 'rotate-180' : ''}`} />
-                </div>
-            </div>
-            
-            <div className={`transition-all duration-300 ease-in-out overflow-hidden ${isExpanded ? 'max-h-96 pt-3 mt-3 border-t border-gray-100' : 'max-h-0 pt-0 mt-0'}`}>
-                 {!journey.is_day_off ? (
-                     <div className="grid grid-cols-2 md:grid-cols-5 gap-2 text-center text-[10px] bg-primary-light/40 p-3 rounded-xl mb-3">
-                        <div>
-                            <p className="font-bold text-primary-dark text-sm">{formatMinutesToHours(calcs.totalTrabalhado)}</p>
-                            <p className="text-muted-foreground">Trab.</p>
-                        </div>
-                        <div>
-                            <p className="font-bold text-green-600 text-sm">{formatMinutesToHours(calcs.horasExtras50)}</p>
-                            <p className="text-muted-foreground">Ex 50%</p>
-                        </div>
-                        <div>
-                            <p className="font-bold text-yellow-600 text-sm">{formatMinutesToHours(calcs.horasExtras100)}</p>
-                            <p className="text-muted-foreground">Ex 100%</p>
-                        </div>
-                        <div>
-                            <p className="font-bold text-indigo-600 text-sm">{formatMinutesToHours(calcs.adicionalNoturno)}</p>
-                            <p className="text-muted-foreground">Noturno</p>
-                        </div>
-                        {settings.km_enabled && !journey.is_plantao ? (
-                            <div>
-                                <p className="font-bold text-primary-dark text-sm">{calcs.kmRodados.toFixed(1)}</p>
-                                <p className="text-muted-foreground">KM</p>
-                            </div>
-                        ) : <div className="flex items-center justify-center opacity-20"><Shield className="w-3 h-3"/></div>}
-                    </div>
-                 ) : (
-                     settings.km_enabled && calcs.kmRodados > 0 && (
-                        <div className="bg-primary-light/40 p-3 rounded-xl mb-3 text-center">
-                            <p className="font-bold text-primary-dark text-sm">{calcs.kmRodados.toFixed(1)} km</p>
-                            <p className="text-xs text-muted-foreground">KM Rodados (Folga)</p>
-                        </div>
-                     )
-                 )}
-                 
-                <div className="space-y-2 text-sm text-muted-foreground px-1">
-                    {journey.deliveries !== undefined && journey.deliveries > 0 && (
-                        <div className="flex items-start gap-2">
-                            <Package className="w-4 h-4 mt-0.5 text-primary-dark flex-shrink-0" />
-                            <p><span className="font-semibold text-primary-dark">Entregas:</span> {journey.deliveries}</p>
-                        </div>
-                    )}
-                    {!journey.is_day_off && !journey.is_plantao && journey.meal_start && journey.meal_end && (
-                        <div className="flex items-start gap-2">
-                            <Coffee className="w-4 h-4 mt-0.5 text-primary-dark flex-shrink-0" />
-                            <p><span className="font-semibold text-primary-dark">Refeição:</span> {journey.meal_start} - {journey.meal_end}</p>
-                        </div>
-                    )}
-                    {journey.rv_number && !journey.is_plantao && (
-                         <div className="flex items-start gap-2">
-                            <FileText className="w-4 h-4 mt-0.5 text-primary-dark flex-shrink-0" />
-                            <p><span className="font-semibold text-primary-dark">{getTripLabel(daySettings)}:</span> {journey.rv_number}</p>
-                        </div>
-                    )}
-                     {journey.notes && (
-                         <div className="flex items-start gap-2">
-                            <StickyNote className="w-4 h-4 mt-0.5 text-primary-dark flex-shrink-0" />
-                            <p className="break-words italic">"{journey.notes}"</p>
-                        </div>
-                    )}
-                </div>
-            </div>
+            )}
         </div>
     );
 };
 
 const JourneyItemSkeleton: React.FC = () => (
-    <div className="bg-white rounded-2xl shadow-soft p-4 flex flex-col gap-3">
-        <div className="flex justify-between items-start">
-            <div className="flex items-center gap-3">
-                <div className="text-center w-12">
-                    <Skeleton className="h-4 w-8 mx-auto" />
-                    <Skeleton className="h-7 w-10 mx-auto mt-1" />
-                </div>
-                <div className="space-y-2">
-                    <Skeleton className="h-5 w-24" />
-                    <Skeleton className="h-4 w-32" />
-                </div>
-            </div>
-            <div className="flex gap-2">
-                <Skeleton className="w-4 h-4" />
-                <Skeleton className="w-4 h-4" />
-            </div>
+    <div className="flex items-center gap-3 px-4 py-3">
+        <Skeleton className="h-9 w-9" />
+        <div className="flex-1 space-y-2">
+            <Skeleton className="h-4 w-24" />
+            <Skeleton className="h-3 w-20" />
         </div>
+        <Skeleton className="h-4 w-12" />
     </div>
 );
 
@@ -295,52 +245,77 @@ const JourneysPage: React.FC = () => {
         setExpandedJourneyId(prevId => (prevId === id ? null : id));
     };
 
-    return (
-        <div className="space-y-4">
-            <ConfirmationModal isOpen={isConfirmOpen} onClose={() => setIsConfirmOpen(false)} onConfirm={handleConfirmDelete} title="Confirmar Exclusão" message="Tem certeza que deseja deletar esta jornada? Esta ação não pode ser desfeita." confirmText="Sim, Deletar" />
-            <div className="flex justify-between items-center">
-                <h1 className="text-title-lg text-primary-dark">Minhas Jornadas</h1>
-                <button onClick={handleAddNew} className="bg-primary text-white rounded-full p-3 shadow-lg hover:bg-primary-dark transition-transform active:scale-95"><Plus /></button>
-            </div>
-            
-            <div className="bg-white p-4 rounded-2xl shadow-soft space-y-4">
-                <div className="flex items-center gap-2 text-sm font-semibold text-primary-dark"><Filter className="w-4 h-4" /><span>Filtrar Período</span></div>
-                <div className="flex flex-wrap gap-2">
-                    <button onClick={() => setFilterPeriod('current_month')} className={`px-3 py-1 text-sm rounded-full transition ${filterPeriod === 'current_month' ? 'bg-primary text-white shadow' : 'bg-gray-200 text-gray-700 hover:bg-gray-300'}`}>Mês Contábil</button>
-                    <button onClick={() => setFilterPeriod('last_7_days')} className={`px-3 py-1 text-sm rounded-full transition ${filterPeriod === 'last_7_days' ? 'bg-primary text-white shadow' : 'bg-gray-200 text-gray-700 hover:bg-gray-300'}`}>Últimos 7 dias</button>
-                    <button onClick={() => setFilterPeriod('all')} className={`px-3 py-1 text-sm rounded-full transition ${filterPeriod === 'all' ? 'bg-primary text-white shadow' : 'bg-gray-200 text-gray-700 hover:bg-gray-300'}`}>Todos</button>
-                </div>
-                <div className="border-t pt-4">
-                     <div className="flex items-center gap-2 text-sm font-semibold text-primary-dark mb-2"><ArrowDownUp className="w-4 h-4" /><span>Ordenar por</span></div>
-                    <select value={sortBy} onChange={(e) => setSortBy(e.target.value as any)} className="w-full p-2 border border-gray-300 rounded-lg bg-white focus:ring-2 focus:ring-primary-dark/50 focus:border-primary-dark transition">
-                        <option value="date_desc">Mais Recentes</option>
-                        <option value="date_asc">Mais Antigas</option>
-                        <option value="total_hours_desc">Horas Trabalhadas (Maior)</option>
-                        <option value="extra_hours_desc">Horas Extras (Maior)</option>
-                    </select>
-                </div>
-            </div>
+    const formatDay = (date: string) => date.split('-').slice(1).reverse().join('/');
+    const period = filterPeriod === 'current_month' && getPeriod ? getPeriod(getLocalDateString()) : null;
+    const count = filteredAndSortedJourneys.length;
+    const countLabel = `${count} ${count === 1 ? 'jornada' : 'jornadas'}`;
+    const filters = [
+        { value: 'current_month', label: 'Mês contábil' },
+        { value: 'last_7_days', label: '7 dias' },
+        { value: 'all', label: 'Todos' },
+    ] as const;
 
-            {loading ? (
-                <div className="space-y-3"><JourneyItemSkeleton /><JourneyItemSkeleton /><JourneyItemSkeleton /></div>
-            ) : journeys.length === 0 ? (
-                <div className="text-center py-10 bg-white rounded-2xl shadow-soft flex flex-col items-center gap-4">
-                    <ListX className="w-12 h-12 text-muted-foreground" />
-                    <div>
-                        <p className="font-semibold text-primary-dark">Nenhuma jornada registrada.</p>
-                        <p className="text-sm text-muted-foreground mt-1">Clique no botão '+' para adicionar sua primeira jornada.</p>
-                    </div>
-                    <button onClick={handleAddNew} className="mt-2 bg-accent text-primary-dark font-bold py-2 px-4 rounded-lg flex items-center gap-2"><Plus className="w-4 h-4" />Adicionar Jornada</button>
-                </div>
-            ) : filteredAndSortedJourneys.length === 0 ? (
-                <div className="text-center py-10 bg-white rounded-2xl shadow-soft"><p className="text-muted-foreground">Nenhuma jornada encontrada para os filtros selecionados.</p></div>
-            ) : (
-                <div className="space-y-3 pb-20">
-                    {filteredAndSortedJourneys.map(j => (
-                       <JourneyItem key={j.id} journey={j} onEdit={handleEdit} onDelete={handleDeleteRequest} isExpanded={expandedJourneyId === j.id} onToggleExpand={() => handleToggleExpand(j.id)} />
+    return (
+        <div className="min-h-screen bg-background text-foreground font-sans">
+            <ConfirmationModal isOpen={isConfirmOpen} onClose={() => setIsConfirmOpen(false)} onConfirm={handleConfirmDelete} title="Confirmar Exclusão" message="Tem certeza que deseja deletar esta jornada? Esta ação não pode ser desfeita." confirmText="Sim, Deletar" />
+
+            <ScreenHeader title="Minhas Jornadas" onBack={() => navigate('/')} />
+
+            <div className="mx-auto max-w-md px-4 pt-4 pb-28 md:max-w-2xl">
+                <div className="grid grid-cols-3 gap-2">
+                    {filters.map(filter => (
+                        <button
+                            key={filter.value}
+                            type="button"
+                            onClick={() => setFilterPeriod(filter.value)}
+                            aria-pressed={filterPeriod === filter.value}
+                            className={`h-10 rounded-lg text-sm shadow-soft ${filterPeriod === filter.value ? 'bg-primary font-semibold text-white' : 'bg-white text-muted-foreground'}`}
+                        >
+                            {filter.label}
+                        </button>
                     ))}
                 </div>
-            )}
+
+                <div className="mt-3 mb-1.5 flex items-center justify-between gap-2 px-1 text-xs text-muted-foreground">
+                    <span>{loading ? '' : period ? `${formatDay(period.start)} a ${formatDay(period.end)} · ${countLabel}` : countLabel}</span>
+                    <span className="relative flex-shrink-0">
+                        <select aria-label="Ordenar por" value={sortBy} onChange={(e) => setSortBy(e.target.value as any)} className="h-8 w-36 appearance-none bg-transparent pr-5 text-right text-sm text-primary-dark outline-none" style={{ textAlignLast: 'right' }}>
+                            <option value="date_desc">Mais recentes</option>
+                            <option value="date_asc">Mais antigas</option>
+                            <option value="total_hours_desc">Mais horas</option>
+                            <option value="extra_hours_desc">Mais extras</option>
+                        </select>
+                        <ChevronDown className="pointer-events-none absolute right-0 top-1/2 w-4 h-4 -translate-y-1/2 text-gray-400" />
+                    </span>
+                </div>
+
+                {loading ? (
+                    <div className="bg-white rounded-xl shadow-soft divide-y divide-gray-100"><JourneyItemSkeleton /><JourneyItemSkeleton /><JourneyItemSkeleton /></div>
+                ) : journeys.length === 0 ? (
+                    <div className="flex flex-col items-center gap-3 rounded-xl bg-white px-4 py-10 text-center shadow-soft">
+                        <ListX className="w-10 h-10 text-muted-foreground" />
+                        <p className="text-sm font-semibold text-primary-dark">Nenhuma jornada registrada.</p>
+                        <p className="text-sm text-muted-foreground">Toque em "Adicionar jornada" para registrar a primeira.</p>
+                    </div>
+                ) : count === 0 ? (
+                    <div className="rounded-xl bg-white px-4 py-10 text-center shadow-soft"><p className="text-sm text-muted-foreground">Nenhuma jornada encontrada para os filtros selecionados.</p></div>
+                ) : (
+                    <div className="bg-white rounded-xl shadow-soft divide-y divide-gray-100">
+                        {filteredAndSortedJourneys.map(j => (
+                            <JourneyItem key={j.id} journey={j} onEdit={handleEdit} onDelete={handleDeleteRequest} isExpanded={expandedJourneyId === j.id} onToggleExpand={() => handleToggleExpand(j.id)} />
+                        ))}
+                    </div>
+                )}
+            </div>
+
+            <div
+                className="fixed bottom-0 inset-x-0 z-40 bg-background/95 px-4 pt-3 backdrop-blur"
+                style={{ paddingBottom: 'calc(0.75rem + env(safe-area-inset-bottom))' }}
+            >
+                <button type="button" onClick={handleAddNew} className="mx-auto flex h-12 w-full max-w-md items-center justify-center gap-2 rounded-xl bg-primary text-sm font-bold text-white transition active:scale-[0.98] md:max-w-2xl">
+                    <Plus className="w-4 h-4" />Adicionar jornada
+                </button>
+            </div>
         </div>
     );
 };

@@ -155,7 +155,7 @@ const AppContent: React.FC = () => {
             <Route path="/password-reset" element={<UpdatePasswordPage />} />
             
             <Route path="/" element={<ProtectedRoute><MainLayout><HomePage /></MainLayout></ProtectedRoute>} />
-            <Route path="/journeys" element={<ProtectedRoute><MainLayout><JourneysPage /></MainLayout></ProtectedRoute>} />
+            <Route path="/journeys" element={<ProtectedRoute><JourneysPage /></ProtectedRoute>} />
             <Route path="/journeys/new" element={<ProtectedRoute><JourneyFormPage /></ProtectedRoute>} />
             <Route path="/journeys/edit/:id" element={<ProtectedRoute><JourneyFormPage /></ProtectedRoute>} />
             <Route path="/settings" element={<ProtectedRoute><SettingsPage /></ProtectedRoute>} />
