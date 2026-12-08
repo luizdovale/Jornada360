@@ -1,5 +1,5 @@
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 // @ts-ignore
 import { useNavigate, useParams } from 'react-router-dom';
 import { useJourneys } from '../contexts/JourneyContext';
@@ -62,6 +62,37 @@ const getEmptyForm = (): JourneyFormState => ({
     notes: '',
 });
 
+const journeyToForm = (journey: Journey): JourneyFormState => ({
+    date: journey.date,
+    start_at: journey.start_at,
+    end_at: journey.end_at,
+    meal_start: journey.meal_start || '12:00',
+    meal_end: journey.meal_end || '13:00',
+    meal_duration: journey.meal_duration,
+    rest_duration: journey.rest_duration || '',
+    is_feriado: journey.is_feriado,
+    is_day_off: journey.is_day_off || false,
+    is_plantao: journey.is_plantao || false,
+    no_meal: journey.meal_duration === 0,
+    km_start: journey.km_start || '',
+    km_end: journey.km_end || '',
+    deliveries: journey.deliveries || '',
+    rv_number: journey.rv_number || '',
+    notes: journey.notes || '',
+});
+
+const isSameForm = (a: JourneyFormState, b: JourneyFormState): boolean =>
+    (Object.keys(getEmptyForm()) as (keyof JourneyFormState)[]).every(key => String(a[key] ?? '') === String(b[key] ?? ''));
+
+const readDraft = (key: string): any => {
+    try {
+        return JSON.parse(localStorage.getItem(key) || 'null');
+    } catch (e) {
+        console.error('Erro ao carregar rascunho', e);
+        return null;
+    }
+};
+
 // Linha de uma lista agrupada (estilo app nativo): nome à esquerda, valor à direita.
 const rowStyle = 'flex items-center justify-between gap-3 min-h-[48px] px-4';
 const pillStyle = 'h-8 w-[84px] min-w-0 appearance-none rounded-lg bg-primary-light text-center text-base font-medium text-primary-dark tabular-nums outline-none focus:ring-2 focus:ring-primary/30 [&::-webkit-date-and-time-value]:text-center [&::-webkit-calendar-picker-indicator]:hidden';
@@ -91,63 +122,59 @@ const JourneyFormPage: React.FC = () => {
     const isEditing = Boolean(id);
     const existingJourney = isEditing ? journeys.find(j => j.id === id) : undefined;
 
-    const [formData, setFormData] = useState<JourneyFormState>(() => {
-        if (!isEditing) {
-            const savedDraft = localStorage.getItem(DRAFT_KEY);
-            if (savedDraft) {
-                try {
-                    return JSON.parse(savedDraft);
-                } catch (e) {
-                    console.error("Erro ao carregar rascunho", e);
-                }
-            }
-        }
+    // Rascunho: um para a jornada nova e um para cada jornada em edição.
+    const draftKey = isEditing ? `${DRAFT_KEY}:${id}` : DRAFT_KEY;
 
-        return getEmptyForm();
-    });
-
+    const [formData, setFormData] = useState<JourneyFormState>(() => (!isEditing && readDraft(DRAFT_KEY)) || getEmptyForm());
+    const [draftRestored, setDraftRestored] = useState(() => !isEditing && Boolean(readDraft(DRAFT_KEY)));
     const [loading, setLoading] = useState(false);
-    const [draftRestored, setDraftRestored] = useState(() => {
-        // Só considera restaurado se não for edição e existir rascunho salvo
-        if (isEditing) return false;
-        const savedDraft = localStorage.getItem(DRAFT_KEY);
-        return !!savedDraft;
-    });
+    const [ready, setReady] = useState(false);
+
+    // Valores sem alterações (formulário vazio ou jornada como está no banco).
+    const baseline = useRef<JourneyFormState>(getEmptyForm());
+    // Só grava rascunho depois que o usuário mexe em algo.
+    const touched = useRef(draftRestored);
+
+    // Carrega uma única vez: quando o app volta ao primeiro plano os dados são
+    // buscados de novo, e isso não pode apagar o que está sendo preenchido.
+    useEffect(() => {
+        if (ready || journeysLoading) return;
+        if (isEditing) {
+            if (!existingJourney) {
+                toast({ title: 'Erro', description: 'Jornada não encontrada.', variant: 'destructive' });
+                navigate('/journeys');
+                return;
+            }
+            baseline.current = journeyToForm(existingJourney);
+            const draft = readDraft(draftKey);
+            // Se a jornada mudou depois do rascunho (ex.: foi finalizada na tela inicial), vale o banco.
+            const usable = Boolean(draft?.form && draft?.base && isSameForm(draft.base, baseline.current));
+            setFormData(usable ? draft.form : baseline.current);
+            setDraftRestored(usable);
+            touched.current = usable;
+        }
+        setReady(true);
+    }, [ready, journeysLoading, isEditing, existingJourney, draftKey, navigate, toast]);
 
     useEffect(() => {
-        if (!isEditing) {
-            localStorage.setItem(DRAFT_KEY, JSON.stringify(formData));
+        if (!ready || !touched.current) return;
+        if (isSameForm(formData, baseline.current)) {
+            localStorage.removeItem(draftKey);
+        } else {
+            localStorage.setItem(draftKey, JSON.stringify(isEditing ? { base: baseline.current, form: formData } : formData));
         }
-    }, [formData, isEditing]);
+    }, [formData, ready, draftKey, isEditing]);
 
-    useEffect(() => {
-        if (isEditing && existingJourney) {
-            setFormData({
-                date: existingJourney.date,
-                start_at: existingJourney.start_at,
-                end_at: existingJourney.end_at,
-                meal_start: existingJourney.meal_start || '12:00',
-                meal_end: existingJourney.meal_end || '13:00',
-                meal_duration: existingJourney.meal_duration,
-                rest_duration: existingJourney.rest_duration || '',
-                is_feriado: existingJourney.is_feriado,
-                is_day_off: existingJourney.is_day_off || false,
-                is_plantao: existingJourney.is_plantao || false,
-                no_meal: existingJourney.meal_duration === 0,
-                km_start: existingJourney.km_start || '',
-                km_end: existingJourney.km_end || '',
-                deliveries: existingJourney.deliveries || '',
-                rv_number: existingJourney.rv_number || '',
-                notes: existingJourney.notes || '',
-            });
-        } else if (isEditing && !existingJourney && !journeysLoading) {
-            toast({ title: 'Erro', description: 'Jornada não encontrada.', variant: 'destructive' });
-            navigate('/journeys');
-        }
-    }, [isEditing, existingJourney, journeysLoading, navigate, toast]);
+    const discardDraft = () => {
+        localStorage.removeItem(draftKey);
+        touched.current = false;
+        setFormData(isEditing ? baseline.current : getEmptyForm());
+        setDraftRestored(false);
+    };
 
     const handleChange = (e: any) => {
         const { name, value, type, checked } = e.target;
+        touched.current = true;
 
         setFormData(prev => {
             let nextState = { ...prev, [name]: type === 'checkbox' ? checked : value };
@@ -172,6 +199,7 @@ const JourneyFormPage: React.FC = () => {
 
     const selectDayType = (type: typeof dayType) => {
         if (type === dayType) return;
+        touched.current = true;
         if (type === 'trabalho') {
             setFormData(prev => ({ ...prev, is_day_off: false, is_plantao: false }));
         } else {
@@ -226,18 +254,16 @@ const JourneyFormPage: React.FC = () => {
         }
 
         if (success) {
-            localStorage.removeItem(DRAFT_KEY);
+            localStorage.removeItem(draftKey);
             navigate('/journeys');
         }
         setLoading(false);
     };
 
-    const handleCancel = () => {
-        if (!isEditing) localStorage.removeItem(DRAFT_KEY);
-        navigate('/journeys');
-    };
+    // Voltar mantém o rascunho; para apagar existe o "Descartar".
+    const handleBack = () => navigate('/journeys');
 
-    if (journeysLoading) return <div className="p-6 text-center">Carregando...</div>;
+    if (!ready) return <div className="p-6 text-center">Carregando...</div>;
 
     const isWork = dayType === 'trabalho';
     const hasMeal = !formData.no_meal && Boolean(formData.meal_start || formData.meal_end);
@@ -253,7 +279,7 @@ const JourneyFormPage: React.FC = () => {
 
             <header className="sticky z-30 bg-primary text-white" style={{ top: 'env(safe-area-inset-top)' }}>
                 <div className="relative mx-auto flex h-14 max-w-md items-center justify-center px-2 md:max-w-2xl">
-                    <button type="button" onClick={handleCancel} aria-label="Voltar" className="absolute left-2 flex h-11 w-11 items-center justify-center rounded-full active:bg-white/10">
+                    <button type="button" onClick={handleBack} aria-label="Voltar" className="absolute left-2 flex h-11 w-11 items-center justify-center rounded-full active:bg-white/10">
                         <ArrowLeft className="w-5 h-5" />
                     </button>
                     <h1 className="text-base font-semibold">{isEditing ? 'Editar jornada' : 'Nova jornada'}</h1>
@@ -261,16 +287,12 @@ const JourneyFormPage: React.FC = () => {
             </header>
 
             <form id="journey-form" onSubmit={handleSubmit} className="mx-auto flex max-w-md flex-col gap-4 px-4 pt-4 pb-28 md:max-w-2xl">
-                {draftRestored && !isEditing && (
+                {draftRestored && (
                     <div className="flex items-center justify-between gap-3 rounded-xl bg-primary-light px-4 py-2.5">
                         <span className="text-xs font-medium text-primary">Rascunho restaurado</span>
                         <button
                             type="button"
-                            onClick={() => {
-                                localStorage.removeItem(DRAFT_KEY);
-                                setFormData(getEmptyForm());
-                                setDraftRestored(false);
-                            }}
+                            onClick={discardDraft}
                             className="text-xs font-bold text-primary"
                         >
                             Descartar
