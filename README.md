@@ -54,7 +54,7 @@ https://jornada360.vercel.app/
 
 ```
 
-Jornada360aiStudioFull/
+jornada360/
 ├── components/
 ├── contexts/
 ├── hooks/
@@ -78,13 +78,13 @@ Jornada360aiStudioFull/
 ### 1️⃣ Clone o repositório
 
 ```bash
-git clone https://github.com/luizdovale/Jornada360aiStudioFull.git
+git clone https://github.com/luizdovale/jornada360.git
 ````
 
 ### 2️⃣ Acesse a pasta
 
 ```bash
-cd Jornada360aiStudioFull
+cd jornada360
 ```
 
 ### 3️⃣ Instale as dependências
