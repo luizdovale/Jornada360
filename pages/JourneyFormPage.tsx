@@ -7,8 +7,7 @@ import { useToast } from '../hooks/useToast';
 import { Journey } from '../types';
 import { getLocalDateString, getTripLabel } from '../lib/utils';
 import DateField from '../components/ui/DateField';
-import { ArrowLeft } from 'lucide-react';
-import StatusBarTint from '../components/layout/StatusBarTint';
+import ScreenHeader from '../components/layout/ScreenHeader';
 
 const DRAFT_KEY = 'jornada360_journey_draft';
 
@@ -274,16 +273,7 @@ const JourneyFormPage: React.FC = () => {
 
     return (
         <div className="min-h-screen bg-background text-foreground font-sans">
-            <StatusBarTint />
-
-            <header className="sticky z-30 bg-primary text-white" style={{ top: 'env(safe-area-inset-top)' }}>
-                <div className="relative mx-auto flex h-14 max-w-md items-center justify-center px-2 md:max-w-2xl">
-                    <button type="button" onClick={handleBack} aria-label="Voltar" className="absolute left-2 flex h-11 w-11 items-center justify-center rounded-full active:bg-white/10">
-                        <ArrowLeft className="w-5 h-5" />
-                    </button>
-                    <h1 className="text-base font-semibold">{isEditing ? 'Editar jornada' : 'Nova jornada'}</h1>
-                </div>
-            </header>
+            <ScreenHeader title={isEditing ? 'Editar jornada' : 'Nova jornada'} onBack={handleBack} />
 
             <form id="journey-form" onSubmit={handleSubmit} className="mx-auto flex max-w-md flex-col gap-4 px-4 pt-4 pb-28 md:max-w-2xl">
                 {draftRestored && (

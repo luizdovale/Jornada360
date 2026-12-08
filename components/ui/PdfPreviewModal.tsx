@@ -123,12 +123,18 @@ const PdfPreviewModal: React.FC<PdfPreviewModalProps> = ({ isOpen, onClose, pdfU
     };
 
     return (
-        <div className="fixed inset-0 bg-black/80 z-50 flex flex-col items-center justify-center p-2 animate-in fade-in-0" onClick={onClose}>
-            <div className="bg-gray-200 rounded-2xl shadow-lg w-full max-w-4xl h-[95vh] flex flex-col" onClick={e => e.stopPropagation()}>
+        // No celular ocupa a tela toda: position: fixed ignora o espaço de safe-area do
+        // <body>, então o topo e o rodapé somam env(safe-area-inset-*) aqui.
+        <div className="fixed inset-0 bg-black/80 z-50 flex flex-col sm:items-center sm:justify-center sm:p-4 animate-in fade-in-0" onClick={onClose}>
+            <div className="bg-gray-200 shadow-lg w-full h-full flex flex-col overflow-hidden sm:max-w-4xl sm:h-[95vh] sm:rounded-2xl" onClick={e => e.stopPropagation()}>
                 {/* Header */}
-                <div className="p-4 bg-white rounded-t-2xl border-b flex justify-between items-center flex-shrink-0">
-                    <h2 className="text-lg font-bold text-primary-dark truncate pr-4">{fileName}</h2>
-                    <button onClick={onClose} className="text-gray-500 hover:text-gray-800 p-2 rounded-full bg-gray-100 hover:bg-gray-200"><X /></button>
+                <div className="bg-primary text-white flex-shrink-0" style={{ paddingTop: 'env(safe-area-inset-top)' }}>
+                    <div className="relative h-14 flex items-center justify-center px-14">
+                        <button onClick={onClose} aria-label="Fechar" className="absolute left-2 flex h-11 w-11 items-center justify-center rounded-full active:bg-white/10">
+                            <X className="w-5 h-5" />
+                        </button>
+                        <h2 className="text-base font-semibold truncate">Relatório em PDF</h2>
+                    </div>
                 </div>
 
                 {/* PDF Viewer */}
@@ -158,7 +164,7 @@ const PdfPreviewModal: React.FC<PdfPreviewModalProps> = ({ isOpen, onClose, pdfU
                 </div>
 
                 {/* Footer Actions */}
-                <div className="p-4 bg-white rounded-b-2xl border-t flex justify-end gap-3 flex-shrink-0">
+                <div className="px-4 pt-3 bg-white border-t flex justify-end gap-3 flex-shrink-0" style={{ paddingBottom: 'calc(0.75rem + env(safe-area-inset-bottom))' }}>
                      <button
                         onClick={handleDownload}
                         className="px-4 py-2 bg-primary text-white rounded-lg font-semibold hover:bg-primary-dark transition-colors flex items-center gap-2"

@@ -9,8 +9,12 @@ import { getMonthSummary, calculateJourney, formatMinutesToHours, getLocalDateSt
 import { FileDown, Clock, Map, Lock, Gift, ChevronDown, Info } from 'lucide-react';
 import PdfPreviewModal from '../components/ui/PdfPreviewModal';
 import DateField from '../components/ui/DateField';
+import ScreenHeader from '../components/layout/ScreenHeader';
 
 type ReportType = 'hours' | 'km';
+
+// O banco devolve os horários com segundos (08:00:00); o relatório mostra só HH:mm.
+const hhmm = (time?: string) => (time || '00:00').slice(0, 5);
 
 // Relatório grátis do plano free usado no mês (1 por mês do calendário).
 type FreeReportUsage = { report_type: ReportType; period_start: string; period_end: string };
@@ -297,8 +301,8 @@ const ReportsPage: React.FC = () => {
                         const c = calculateJourney(j, settingsAt(j.date));
                         const d = new Date(j.date + 'T00:00:00').toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
                         if (j.is_day_off) return [d, j.rv_number || "-", "FOLGA", "FOLGA", "FOLGA", "FOLGA", "FOLGA", "FOLGA", j.notes || ""];
-                        const mealLabel = j.is_plantao ? "PLANTÃO" : `${j.meal_start || '00:00'} - ${j.meal_end || '00:00'}`;
-                        return [d, j.rv_number || "-", j.start_at || '00:00', j.end_at || '00:00', mealLabel, formatMinutesToHours(c.horasExtras50), formatMinutesToHours(c.horasExtras100), formatMinutesToHours(c.adicionalNoturno), [j.is_folga_trabalhada ? "FOLGA TRABALHADA" : "", j.notes || ""].filter(Boolean).join(" - ")];
+                        const mealLabel = j.is_plantao ? "PLANTÃO" : `${hhmm(j.meal_start)} - ${hhmm(j.meal_end)}`;
+                        return [d, j.rv_number || "-", hhmm(j.start_at), hhmm(j.end_at), mealLabel, formatMinutesToHours(c.horasExtras50), formatMinutesToHours(c.horasExtras100), formatMinutesToHours(c.adicionalNoturno), [j.is_folga_trabalhada ? "FOLGA TRABALHADA" : "", j.notes || ""].filter(Boolean).join(" - ")];
                     });
 
                 // @ts-ignore
@@ -385,8 +389,6 @@ const ReportsPage: React.FC = () => {
         }
     };
 
-    const inputStyle = "block w-full h-11 px-3 border border-gray-200 rounded-lg bg-white text-sm text-primary-dark focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-colors min-w-0";
-    const labelStyle = "block text-xs font-medium text-gray-500 mb-1.5";
     const formatDate = (date: string, opts?: Intl.DateTimeFormatOptions) => new Date(date + 'T00:00:00').toLocaleDateString('pt-BR', opts);
     const shortDate = (date: string) => formatDate(date, { day: '2-digit', month: '2-digit' });
     // PRO, grátis disponível ou ainda consultando: botão principal em azul.
@@ -396,73 +398,68 @@ const ReportsPage: React.FC = () => {
         { value: 'km' as ReportType, icon: Map, label: 'KM rodado' },
     ];
 
-    return (
-        <div className="space-y-5">
-            <div>
-                <h1 className="text-xl font-bold text-primary-dark">Relatórios</h1>
-                <p className="text-sm text-gray-500 mt-0.5">Exporte seus registros em PDF.</p>
-            </div>
+    // Linha de uma lista agrupada, no mesmo padrão da tela de jornada.
+    const rowStyle = 'flex items-center justify-between gap-3 min-h-[48px] px-4';
+    const pillBox = 'h-8 px-3 rounded-lg bg-primary-light text-base font-medium';
 
-            <div className="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
+    return (
+        <div className="min-h-screen bg-background text-foreground font-sans">
+            <ScreenHeader title="Relatórios" onBack={() => navigate('/')} />
+
+            <div className="mx-auto flex max-w-md flex-col gap-4 px-4 pt-4 pb-40 md:max-w-2xl">
                 {kmEnabled && (
-                <div className="p-4 border-b border-gray-100">
-                    <div role="tablist" aria-label="Tipo de relatório" className="grid grid-cols-2 gap-1 p-1 bg-gray-100 rounded-lg">
+                    <div role="group" aria-label="Tipo de relatório" className="grid grid-cols-2 gap-3">
                         {reportTypes.map(({ value, icon: Icon, label }) => (
                             <button
                                 key={value}
                                 type="button"
-                                role="tab"
-                                aria-selected={reportType === value}
+                                aria-pressed={reportType === value}
                                 onClick={() => setReportType(value)}
-                                className={`h-9 text-sm font-medium rounded-md flex items-center justify-center gap-2 transition-colors
-                                    ${reportType === value ? 'bg-white text-primary-dark shadow-sm' : 'text-gray-500 hover:text-primary-dark'}`}
+                                className={`h-12 rounded-xl text-sm flex items-center justify-center gap-2 shadow-soft transition-colors
+                                    ${reportType === value ? 'bg-primary text-white font-semibold' : 'bg-white text-muted-foreground'}`}
                             >
-                                <Icon className={`w-4 h-4 ${reportType === value ? 'text-primary' : ''}`} /> {label}
+                                <Icon className="w-4 h-4" /> {label}
                             </button>
                         ))}
                     </div>
-                </div>
                 )}
 
-                <div className="p-4 space-y-4">
-                    <div>
-                        <label htmlFor="report_month" className={labelStyle}>Mês de referência</label>
-                        <div className="relative">
+                <div className="bg-white rounded-xl shadow-soft divide-y divide-gray-100">
+                    <div className={rowStyle}>
+                        <label htmlFor="report_month" className="text-sm text-primary-dark whitespace-nowrap">Mês de referência</label>
+                        <div className="relative min-w-0">
                             <select
                                 id="report_month"
                                 value={selectedOptionIndex}
                                 onChange={(e) => setSelectedOptionIndex(parseInt(e.target.value))}
-                                className={`${inputStyle} appearance-none pr-9`}
+                                className={`${pillBox} w-full appearance-none pr-8 text-primary-dark outline-none focus:ring-2 focus:ring-primary/30`}
                             >
                                 {monthOptions.map((o, i) => (
                                     <option key={i} value={i}>{o.label}</option>
                                 ))}
                             </select>
-                            <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" />
+                            <ChevronDown className="absolute right-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" />
                         </div>
                     </div>
-
-                    <div className="grid grid-cols-2 gap-3">
-                        <div className="min-w-0">
-                            <label htmlFor="report_start" className={labelStyle}>Início</label>
-                            <DateField id="report_start" value={startDate} onChange={setStartDate} />
-                        </div>
-                        <div className="min-w-0">
-                            <label htmlFor="report_end" className={labelStyle}>Fim</label>
-                            <DateField id="report_end" value={endDate} onChange={setEndDate} />
-                        </div>
+                    <div className={rowStyle}>
+                        <label htmlFor="report_start" className="text-sm text-primary-dark">Início</label>
+                        <DateField id="report_start" value={startDate} onChange={setStartDate} boxClassName={pillBox} iconClassName="hidden" />
                     </div>
-
-                    <p className="flex items-start gap-1.5 text-xs text-gray-500">
-                        <Info className="w-3.5 h-3.5 mt-px flex-shrink-0" />
-                        {reportType === 'hours'
-                            ? 'O período segue o ciclo de fechamento das suas configurações.'
-                            : 'O relatório de KM usa o mês do calendário (do dia 1 ao último dia).'}
-                    </p>
+                    <div className={rowStyle}>
+                        <label htmlFor="report_end" className="text-sm text-primary-dark">Fim</label>
+                        <DateField id="report_end" value={endDate} onChange={setEndDate} boxClassName={pillBox} iconClassName="hidden" />
+                    </div>
                 </div>
 
-                <div className="p-4 border-t border-gray-100 bg-gray-50/70 space-y-3">
-                    {!isPro && freeUsageLoaded && (
+                <p className="flex items-start gap-1.5 px-4 text-xs text-muted-foreground">
+                    <Info className="w-3.5 h-3.5 mt-px flex-shrink-0" />
+                    {reportType === 'hours'
+                        ? 'O período segue o ciclo de fechamento das suas configurações.'
+                        : 'O relatório de KM usa o mês do calendário (do dia 1 ao último dia).'}
+                </p>
+
+                {!isPro && freeUsageLoaded && (
+                    <div className="bg-white rounded-xl shadow-soft px-4 py-3">
                         <p className="flex items-start gap-2 text-xs text-gray-600 leading-relaxed">
                             <Gift className={`w-4 h-4 flex-shrink-0 ${freeUsage ? 'text-gray-400' : 'text-primary'}`} />
                             {freeUsage ? (
@@ -477,13 +474,20 @@ const ReportsPage: React.FC = () => {
                                 </span>
                             )}
                         </p>
-                    )}
+                    </div>
+                )}
+            </div>
 
+            <div
+                className="fixed bottom-0 inset-x-0 z-40 bg-background/95 px-4 pt-3 backdrop-blur"
+                style={{ paddingBottom: 'calc(0.75rem + env(safe-area-inset-bottom))' }}
+            >
+                <div className="mx-auto max-w-md space-y-2 md:max-w-2xl">
                     <button
                         type="button"
                         onClick={generatePdf}
                         disabled={isGenerating || (!isPro && !freeUsageLoaded)}
-                        className={`w-full h-11 rounded-lg text-sm font-semibold transition-colors flex items-center justify-center gap-2 disabled:opacity-60
+                        className={`w-full h-12 rounded-xl text-sm font-bold transition-colors flex items-center justify-center gap-2 disabled:opacity-60
                             ${unlocked
                                 ? 'bg-primary text-white hover:bg-primary-dark'
                                 : 'bg-white text-primary-dark border border-gray-300 hover:bg-gray-50'}`}
@@ -501,7 +505,6 @@ const ReportsPage: React.FC = () => {
                             : canGenerateFree ? (isSameAsFreeReport ? "Baixar novamente" : "Gerar relatório grátis")
                             : "Assinar PRO para gerar"}
                     </button>
-
                     {!isPro && (
                         <p className="text-[11px] text-center text-gray-400">Relatórios ilimitados no plano PRO.</p>
                     )}
