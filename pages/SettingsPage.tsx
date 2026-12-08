@@ -9,7 +9,8 @@ import { getLocalDateString, formatMinutesToHours, getTripLabel, DEFAULT_TRIP_LA
 import ConfirmationModal from '../components/ui/ConfirmationModal';
 import TripLabelPicker from '../components/ui/TripLabelPicker';
 import DateField from '../components/ui/DateField';
-import { History, Trash2 } from 'lucide-react';
+import ScreenHeader from '../components/layout/ScreenHeader';
+import { ChevronDown, Trash2 } from 'lucide-react';
 
 type FormData = Omit<Settings, 'id' | 'user_id'>;
 
@@ -34,6 +35,19 @@ const describeVersion = (v: SettingsVersion) => [
     v.company_name ? v.company_name : null,
 ].filter(Boolean).join(' · ');
 
+// Linha de uma lista agrupada, no mesmo padrão das telas de jornada e relatórios.
+const rowStyle = 'flex items-center justify-between gap-3 min-h-[48px] px-4';
+const labelStyle = 'text-sm text-primary-dark whitespace-nowrap';
+const pillStyle = 'h-8 rounded-lg bg-primary-light text-base font-medium text-primary-dark outline-none focus:ring-2 focus:ring-primary/30';
+
+const Group: React.FC<{ title?: string; hint?: string; children: React.ReactNode }> = ({ title, hint, children }) => (
+    <section>
+        {title && <h2 className="px-4 mb-1.5 text-xs font-medium text-muted-foreground">{title}</h2>}
+        <div className="bg-white rounded-xl shadow-soft divide-y divide-gray-100">{children}</div>
+        {hint && <p className="px-4 mt-1.5 text-xs text-muted-foreground">{hint}</p>}
+    </section>
+);
+
 const SettingsPage: React.FC = () => {
     const navigate = useNavigate();
     const { settings, settingsVersions, saveSettings, deleteSettingsVersion, loading: contextLoading } = useJourneys();
@@ -50,6 +64,12 @@ const SettingsPage: React.FC = () => {
     const [effectiveFrom, setEffectiveFrom] = useState(getLocalDateString());
     const [loading, setLoading] = useState(false);
     const [versionToDelete, setVersionToDelete] = useState<SettingsVersion | null>(null);
+    const [showHistory, setShowHistory] = useState(false);
+
+    // Quando o app volta ao primeiro plano os dados são buscados de novo; o
+    // formulário só é recarregado se o que está salvo realmente mudou, para não
+    // apagar o que o usuário está editando.
+    const savedKey = settings ? JSON.stringify([settings.km_enabled, normalizeVersioned(settings)]) : '';
 
     useEffect(() => {
         if (settings) {
@@ -63,7 +83,8 @@ const SettingsPage: React.FC = () => {
                 trip_label: settings.trip_label || '',
             });
         }
-    }, [settings]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [savedKey]);
 
     // Mudou algo que afeta cálculos, períodos ou relatórios? Então pergunta a
     // partir de quando vale, para não mexer nos dias anteriores.
@@ -116,23 +137,22 @@ const SettingsPage: React.FC = () => {
     };
 
     if (contextLoading && !settings) {
-         return (
-            <div className="space-y-6">
-                <h1 className="text-title-lg text-primary-dark">Configurações</h1>
-                 <div className="bg-white p-6 rounded-2xl shadow-soft">
-                    <p>Carregando configurações...</p>
-                 </div>
+        return (
+            <div className="min-h-screen bg-background text-foreground font-sans">
+                <ScreenHeader title="Configurações" onBack={() => navigate('/')} />
+                <p className="p-6 text-center text-sm">Carregando configurações...</p>
             </div>
         );
     }
 
-    // Estilo "flutuante" para os inputs
-    const inputStyle = "w-full mt-1 p-3 bg-white border border-gray-200 rounded-lg text-primary-dark shadow-sm transition-all duration-200 focus:shadow-md focus:ring-2 focus:ring-primary-dark/50 focus:border-primary-dark";
     const today = getLocalDateString();
     const history = [...settingsVersions].reverse();
+    const selectStyle = `${pillStyle} appearance-none pl-3 pr-8`;
+    const chevron = <ChevronDown className="absolute right-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" />;
+    const dateBox = 'h-8 px-3 rounded-lg bg-primary-light text-base font-medium';
 
     return (
-        <div className="space-y-6">
+        <div className="min-h-screen bg-background text-foreground font-sans">
             <ConfirmationModal
                 isOpen={!!versionToDelete}
                 onClose={() => setVersionToDelete(null)}
@@ -144,148 +164,117 @@ const SettingsPage: React.FC = () => {
                 confirmText="Remover"
             />
 
-            <h1 className="text-title-lg text-primary-dark">Configurações</h1>
-            <div className="bg-white p-6 rounded-2xl shadow-card">
-                <form onSubmit={handleSubmit} className="space-y-4">
-                    <div>
-                        <label htmlFor="company_name" className="block text-sm font-medium text-gray-700">Nome da Empresa</label>
-                        <input
-                            type="text"
-                            name="company_name"
-                            id="company_name"
-                            maxLength={80}
-                            placeholder="Opcional"
-                            value={formData.company_name || ''}
-                            onChange={handleChange}
-                            className={inputStyle}
-                        />
-                        <p className="mt-1 text-xs text-gray-500">Aparece no cabeçalho dos relatórios em PDF.</p>
-                    </div>
-                    <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-1">Nome do Registro de Viagem</label>
-                        {/* key: recria o seletor quando as configurações carregam, para abrir já em "Outro" se for o caso */}
-                        <TripLabelPicker
-                            key={settings?.trip_label ?? 'default'}
-                            value={formData.trip_label || ''}
-                            onChange={value => setFormData(prev => ({ ...prev, trip_label: value }))}
-                        />
-                        <p className="mt-1 text-xs text-gray-500">Como sua empresa chama o registro de viagem. Aparece nas jornadas e nos relatórios.</p>
-                    </div>
-                    <div>
-                        <label htmlFor="jornada_base" className="block text-sm font-medium text-gray-700">Jornada Diária</label>
-                        <select
-                            name="jornada_base"
-                            id="jornada_base"
-                            value={formData.jornada_base}
-                            onChange={handleChange}
-                             className={inputStyle}
-                        >
-                            <option value="480">8h 00m</option>
-                            <option value="440">7h 20m</option>
-                        </select>
-                    </div>
-                     <div>
-                        <label htmlFor="month_start_day" className="block text-sm font-medium text-gray-700">Primeiro dia contábil</label>
-                        <input
-                            type="number"
-                            name="month_start_day"
-                            id="month_start_day"
-                            min="1"
-                            max="31"
-                            value={formData.month_start_day}
-                            onChange={handleChange}
-                            className={inputStyle}
-                        />
-                    </div>
-                    <div>
-                        <label htmlFor="escala_pattern" className="block text-sm font-medium text-gray-700">Padrão de Escala</label>
-                        <select
-                            name="escala_pattern"
-                            id="escala_pattern"
-                            value={formData.escala_pattern}
-                            onChange={handleChange}
-                             className={inputStyle}
-                        >
-                            <option value="6x1">6x1</option>
-                            <option value="6x2">6x2</option>
-                            <option value="5x2">5x2</option>
-                            <option value="12x36">12x36</option>
-                        </select>
-                    </div>
-                     <div>
-                        <label htmlFor="escala_start_date" className="block text-sm font-medium text-gray-700">Primeiro Dia da Escala</label>
-                        <DateField
-                            id="escala_start_date"
-                            name="escala_start_date"
-                            value={formData.escala_start_date || ''}
-                            onChange={value => setFormData(prev => ({ ...prev, escala_start_date: value }))}
-                            required
-                            className="mt-1"
-                            boxClassName="h-[50px] px-3 border border-gray-200 rounded-lg bg-white shadow-sm text-base"
-                        />
-                         <p className="mt-1 text-xs text-gray-500">Informe a data do seu primeiro dia de trabalho no ciclo da escala.</p>
-                    </div>
+            <ScreenHeader title="Configurações" onBack={() => navigate('/')} />
 
-
-                    <div className="flex items-start pt-2">
-                        <div className="flex h-5 items-center">
+            <div className="mx-auto flex max-w-md flex-col gap-4 px-4 pt-4 pb-28 md:max-w-2xl">
+                <form id="settings-form" onSubmit={handleSubmit} className="flex flex-col gap-4">
+                    <Group title="Empresa" hint="O nome aparece no cabeçalho dos relatórios. O registro de viagem aparece nas jornadas e nos relatórios.">
+                        <label className={rowStyle}>
+                            <span className={labelStyle}>Nome</span>
                             <input
-                                id="km_enabled"
-                                name="km_enabled"
-                                type="checkbox"
-                                checked={formData.km_enabled}
+                                type="text"
+                                name="company_name"
+                                maxLength={80}
+                                placeholder="Opcional"
+                                value={formData.company_name || ''}
                                 onChange={handleChange}
-                                className="h-4 w-4 rounded border-gray-300 text-primary focus:ring-primary"
+                                className="flex-1 min-w-0 bg-transparent text-right text-base text-primary-dark placeholder-gray-400 outline-none"
+                            />
+                        </label>
+                        <div className="px-4 py-3">
+                            <p className="mb-2 text-sm text-primary-dark">Registro de viagem</p>
+                            {/* key: recria o seletor quando as configurações carregam, para abrir já em "Outro" se for o caso */}
+                            <TripLabelPicker
+                                key={settings?.trip_label ?? 'default'}
+                                variant="solid"
+                                value={formData.trip_label || ''}
+                                onChange={value => setFormData(prev => ({ ...prev, trip_label: value }))}
                             />
                         </div>
-                        <div className="ml-3 text-sm">
-                            <label htmlFor="km_enabled" className="font-medium text-gray-700">Habilitar controle de KM</label>
-                            <p className="text-gray-500">Permite registrar quilometragem inicial e final.</p>
+                    </Group>
+
+                    <Group title="Jornada">
+                        <div className={rowStyle}>
+                            <label htmlFor="jornada_base" className={labelStyle}>Jornada diária</label>
+                            <div className="relative">
+                                <select id="jornada_base" name="jornada_base" value={formData.jornada_base} onChange={handleChange} className={selectStyle}>
+                                    <option value="480">8h 00m</option>
+                                    <option value="440">7h 20m</option>
+                                </select>
+                                {chevron}
+                            </div>
                         </div>
-                    </div>
+                        <label className={rowStyle}>
+                            <span className={labelStyle}>Primeiro dia contábil</span>
+                            <input type="number" inputMode="numeric" name="month_start_day" min="1" max="31" value={formData.month_start_day} onChange={handleChange} className={`${pillStyle} w-16 text-center`} />
+                        </label>
+                    </Group>
+
+                    <Group title="Escala" hint="Primeiro dia: seu primeiro dia de trabalho no ciclo da escala.">
+                        <div className={rowStyle}>
+                            <label htmlFor="escala_pattern" className={labelStyle}>Padrão</label>
+                            <div className="relative">
+                                <select id="escala_pattern" name="escala_pattern" value={formData.escala_pattern} onChange={handleChange} className={selectStyle}>
+                                    <option value="6x1">6x1</option>
+                                    <option value="6x2">6x2</option>
+                                    <option value="5x2">5x2</option>
+                                    <option value="12x36">12x36</option>
+                                </select>
+                                {chevron}
+                            </div>
+                        </div>
+                        <div className={rowStyle}>
+                            <label htmlFor="escala_start_date" className={labelStyle}>Primeiro dia</label>
+                            <DateField
+                                id="escala_start_date"
+                                name="escala_start_date"
+                                value={formData.escala_start_date || ''}
+                                onChange={value => setFormData(prev => ({ ...prev, escala_start_date: value }))}
+                                required
+                                boxClassName={dateBox}
+                                iconClassName="hidden"
+                            />
+                        </div>
+                    </Group>
+
+                    <Group hint="Permite registrar a quilometragem inicial e final.">
+                        <label className={`${rowStyle} cursor-pointer`}>
+                            <span className={labelStyle}>Controle de KM</span>
+                            <input type="checkbox" role="switch" name="km_enabled" checked={formData.km_enabled} onChange={handleChange} className="peer sr-only" />
+                            <span aria-hidden="true" className="relative h-7 w-12 flex-shrink-0 rounded-full bg-gray-300 transition-colors peer-checked:bg-primary peer-focus-visible:ring-2 peer-focus-visible:ring-primary/40 after:absolute after:top-0.5 after:left-0.5 after:h-6 after:w-6 after:rounded-full after:bg-white after:shadow after:transition-transform peer-checked:after:translate-x-5" />
+                        </label>
+                    </Group>
 
                     {versionedChanged && (
-                        <div className="p-4 rounded-xl bg-amber-50 border border-amber-200 space-y-2">
-                            <label htmlFor="effective_from" className="block text-sm font-bold text-amber-900">Essas alterações valem a partir de</label>
-                            <DateField
-                                id="effective_from"
-                                value={effectiveFrom}
-                                onChange={setEffectiveFrom}
-                                required
-                                boxClassName="h-[50px] px-3 border border-gray-200 rounded-lg bg-white shadow-sm text-base"
-                            />
-                            <p className="text-xs text-amber-800">
-                                Os dias anteriores continuam com as configurações de antes: horas extras, períodos, escala e relatórios já lançados não mudam.
-                            </p>
-                            {effectiveFrom > today && (
-                                <p className="text-xs text-amber-800">Até lá, continuam valendo as configurações atuais.</p>
-                            )}
-                            {laterVersion && (
-                                <p className="text-xs text-amber-800">
-                                    Já existe uma alteração a partir de {formatDate(laterVersion.effective_from)}; ela continua valendo a partir dessa data.
-                                </p>
-                            )}
+                        <div className="rounded-xl bg-amber-50 border border-amber-200 pb-3">
+                            <div className={rowStyle}>
+                                <label htmlFor="effective_from" className="text-sm font-semibold text-amber-900">Vale a partir de</label>
+                                <DateField id="effective_from" value={effectiveFrom} onChange={setEffectiveFrom} required boxClassName="h-8 px-3 rounded-lg bg-white text-base font-medium" iconClassName="hidden" />
+                            </div>
+                            <div className="px-4 space-y-1 text-xs text-amber-800">
+                                <p>Os dias anteriores continuam com as configurações de antes: horas extras, períodos, escala e relatórios já lançados não mudam.</p>
+                                {effectiveFrom > today && <p>Até lá, continuam valendo as configurações atuais.</p>}
+                                {laterVersion && (
+                                    <p>Já existe uma alteração a partir de {formatDate(laterVersion.effective_from)}; ela continua valendo a partir dessa data.</p>
+                                )}
+                            </div>
                         </div>
                     )}
-
-                    <div className="pt-4 text-right">
-                        <button type="submit" disabled={loading} className="inline-flex justify-center rounded-md border border-transparent bg-primary-medium text-primary-dark font-bold py-2 px-4 text-sm shadow-sm hover:brightness-95 focus:outline-none focus:ring-2 focus:ring-primary/50 focus:ring-offset-2 disabled:opacity-50 transition-transform active:scale-[0.98]">
-                            {loading ? 'Salvando...' : 'Salvar Alterações'}
-                        </button>
-                    </div>
                 </form>
-            </div>
 
-            {history.length > 1 && (
-                <div className="bg-white p-6 rounded-2xl shadow-card space-y-3">
-                    <h2 className="flex items-center gap-2 text-sm font-bold text-primary-dark">
-                        <History className="w-4 h-4" /> Histórico de alterações
-                    </h2>
-                    <ul className="divide-y divide-gray-100">
-                        {history.map(v => {
+                {history.length > 1 && (
+                    <Group>
+                        <button type="button" onClick={() => setShowHistory(v => !v)} aria-expanded={showHistory} className={`${rowStyle} w-full`}>
+                            <span className={labelStyle}>Histórico de alterações</span>
+                            <span className="flex items-center gap-1 text-sm text-muted-foreground">
+                                {history.length}
+                                <ChevronDown className={`w-4 h-4 transition-transform ${showHistory ? 'rotate-180' : ''}`} />
+                            </span>
+                        </button>
+                        {showHistory && history.map(v => {
                             const isBaseline = v.effective_from <= SETTINGS_BASELINE_DATE;
                             return (
-                                <li key={v.id ?? v.effective_from} className="py-3 flex items-start justify-between gap-3">
+                                <div key={v.id ?? v.effective_from} className="px-4 py-3 flex items-start justify-between gap-3">
                                     <div className="min-w-0">
                                         <p className="text-sm font-semibold text-primary-dark">
                                             {isBaseline ? 'Configuração inicial' : `A partir de ${formatDate(v.effective_from)}`}
@@ -303,12 +292,21 @@ const SettingsPage: React.FC = () => {
                                             <Trash2 className="w-4 h-4" />
                                         </button>
                                     )}
-                                </li>
+                                </div>
                             );
                         })}
-                    </ul>
-                </div>
-            )}
+                    </Group>
+                )}
+            </div>
+
+            <div
+                className="fixed bottom-0 inset-x-0 z-40 bg-background/95 px-4 pt-3 backdrop-blur"
+                style={{ paddingBottom: 'calc(0.75rem + env(safe-area-inset-bottom))' }}
+            >
+                <button type="submit" form="settings-form" disabled={loading} className="mx-auto block h-12 w-full max-w-md rounded-xl bg-primary text-sm font-bold text-white transition active:scale-[0.98] disabled:opacity-70 md:max-w-2xl">
+                    {loading ? 'Salvando...' : 'Salvar'}
+                </button>
+            </div>
         </div>
     );
 };

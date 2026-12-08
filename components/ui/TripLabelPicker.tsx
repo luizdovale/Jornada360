@@ -8,16 +8,19 @@ interface TripLabelPickerProps {
     // Vazio significa o padrão ("RV").
     value: string;
     onChange: (value: string) => void;
+    // "solid": opção marcada preenchida, no padrão das telas em lista.
+    variant?: 'outline' | 'solid';
 }
 
 // Nome do registro de viagem: RV, Shift ou um nome livre ("Outro").
-const TripLabelPicker: React.FC<TripLabelPickerProps> = ({ value, onChange }) => {
+const TripLabelPicker: React.FC<TripLabelPickerProps> = ({ value, onChange, variant = 'outline' }) => {
     const trimmed = value.trim();
     const [custom, setCustom] = useState(() => trimmed !== '' && !PRESETS.includes(trimmed));
     const selected = custom ? 'other' : (trimmed || DEFAULT_TRIP_LABEL);
 
-    const optionClass = (active: boolean) =>
-        `relative flex-1 py-3 px-2 rounded-xl border-2 text-sm font-bold transition-all
+    const optionClass = (active: boolean) => variant === 'solid'
+        ? `relative flex-1 h-10 px-2 rounded-lg text-sm transition-colors ${active ? 'bg-primary font-semibold text-white' : 'bg-background text-muted-foreground'}`
+        : `relative flex-1 py-3 px-2 rounded-xl border-2 text-sm font-bold transition-all
         ${active ? 'border-primary bg-primary-light text-primary' : 'border-gray-200 bg-white text-gray-600 hover:border-gray-300'}`;
 
     return (
@@ -32,7 +35,7 @@ const TripLabelPicker: React.FC<TripLabelPickerProps> = ({ value, onChange }) =>
                         aria-pressed={selected === preset}
                     >
                         {preset}
-                        {selected === preset && <Check className="w-3.5 h-3.5 absolute top-1.5 right-1.5" />}
+                        {variant === 'outline' && selected === preset && <Check className="w-3.5 h-3.5 absolute top-1.5 right-1.5" />}
                     </button>
                 ))}
                 <button
@@ -42,7 +45,7 @@ const TripLabelPicker: React.FC<TripLabelPickerProps> = ({ value, onChange }) =>
                     aria-pressed={selected === 'other'}
                 >
                     Outro
-                    {selected === 'other' && <Check className="w-3.5 h-3.5 absolute top-1.5 right-1.5" />}
+                    {variant === 'outline' && selected === 'other' && <Check className="w-3.5 h-3.5 absolute top-1.5 right-1.5" />}
                 </button>
             </div>
             {custom && (
