@@ -14,20 +14,20 @@ export function Toaster() {
   const { toasts } = useToast();
 
   return (
-    // Abaixo da barra de status: no iPhone o sistema desfoca o que fica por baixo
-    // dela, e com top fixo a mensagem ficava ilegível.
+    // Embaixo, para não cobrir os botões do topo. A folga deixa livre o botão
+    // fixo "Salvar" das telas de formulário e o indicador de início do iPhone.
     <div
         className="fixed left-1/2 -translate-x-1/2 z-[100] w-[90vw] sm:w-auto sm:min-w-[320px] max-w-sm pointer-events-none"
-        style={{ top: 'calc(env(safe-area-inset-top, 0px) + 1rem)' }}
+        style={{ bottom: 'calc(env(safe-area-inset-bottom, 0px) + 5.5rem)' }}
     >
-        <div className="flex flex-col-reverse gap-2 pointer-events-auto">
+        <div className="flex flex-col-reverse gap-2">
       {toasts.map(function ({ id, title, description, variant, ...props }) {
         return (
           <div
             key={id}
             className={`relative flex w-full items-start gap-3 rounded-xl p-4 shadow-lg transition-all
                 ${variant === 'destructive' ? 'bg-red-50 border border-red-200 text-red-800' : 'bg-green-50 border border-green-200 text-green-800'}
-                animate-in slide-in-from-top-5
+                animate-in slide-in-from-bottom-5
             `}
           >
             <ToastIcon variant={variant} />
