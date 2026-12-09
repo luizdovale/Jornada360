@@ -43,6 +43,28 @@ const Line: React.FC<{ label: string; detail?: string; value: number }> = ({ lab
     </div>
 );
 
+// Valores fora do cálculo das horas, como o motorista digitou, por ciclo.
+type Extras = { bonus: string; perDiem: string };
+const NO_EXTRAS: Extras = { bonus: '', perDiem: '' };
+
+const MoneyField: React.FC<{ label: string; detail?: string; value: string; onChange: (text: string) => void }> = ({ label, detail, value, onChange }) => (
+    <label className={rowStyle}>
+        <span className={labelStyle}>
+            {label}
+            {detail && <span className="block text-xs text-muted-foreground">{detail}</span>}
+        </span>
+        <input
+            type="text"
+            inputMode="decimal"
+            placeholder="0,00"
+            value={value}
+            onChange={e => onChange(e.target.value)}
+            onBlur={() => onChange(formatMoneyInput(parseMoney(value)))}
+            className={`${pillStyle} w-32 flex-shrink-0 text-right`}
+        />
+    </label>
+);
+
 const EarningsPage: React.FC = () => {
     const navigate = useNavigate();
     const { user } = useAuth();
@@ -52,6 +74,7 @@ const EarningsPage: React.FC = () => {
     const [pay, setPay] = useState<PaySettings>(DEFAULT_PAY_SETTINGS);
     const [salaryText, setSalaryText] = useState('');
     const [periodIndex, setPeriodIndex] = useState(0);
+    const [extrasByPeriod, setExtrasByPeriod] = useState<Record<string, Extras>>({});
     const [saving, setSaving] = useState(false);
 
     useEffect(() => {
@@ -66,6 +89,19 @@ const EarningsPage: React.FC = () => {
                 if (!data) return;
                 setPay({ ...data, salary: Number(data.salary) });
                 setSalaryText(formatMoneyInput(Number(data.salary)));
+            });
+        supabase
+            .from('pay_extras')
+            .select('period_start, bonus, per_diem')
+            .eq('user_id', user.id)
+            .then(({ data, error }) => {
+                if (error) return console.error('Erro ao carregar prêmios e diárias:', error);
+                const loaded = Object.fromEntries((data || []).map(row => [row.period_start, {
+                    bonus: formatMoneyInput(Number(row.bonus)),
+                    perDiem: formatMoneyInput(Number(row.per_diem)),
+                }]));
+                // O que já foi digitado enquanto carregava tem prioridade.
+                setExtrasByPeriod(current => ({ ...loaded, ...current }));
             });
     }, [user]);
 
@@ -85,18 +121,31 @@ const EarningsPage: React.FC = () => {
         [journeys, settingsAt, period, pay],
     );
 
+    const extras = (period && extrasByPeriod[period.start]) || NO_EXTRAS;
+    const bonus = parseMoney(extras.bonus);
+    const perDiem = parseMoney(extras.perDiem);
+    const updateExtras = (values: Partial<Extras>) => {
+        if (period) setExtrasByPeriod(current => ({ ...current, [period.start]: { ...(current[period.start] || NO_EXTRAS), ...values } }));
+    };
+
     const update = (values: Partial<PaySettings>) => setPay(current => ({ ...current, ...values }));
 
     const handleSave = async () => {
-        if (!user) return;
+        if (!user || !period) return;
         if (!pay.salary) {
             toast({ title: 'Informe o salário', description: 'Digite o seu salário base para salvar.', variant: 'destructive' });
             return;
         }
         setSaving(true);
-        const { error } = await supabase
-            .from('pay_settings')
-            .upsert({ ...pay, user_id: user.id, updated_at: new Date().toISOString() }, { onConflict: 'user_id' });
+        const updated_at = new Date().toISOString();
+        const results = await Promise.all([
+            supabase.from('pay_settings').upsert({ ...pay, user_id: user.id, updated_at }, { onConflict: 'user_id' }),
+            supabase.from('pay_extras').upsert(
+                { user_id: user.id, period_start: period.start, bonus, per_diem: perDiem, updated_at },
+                { onConflict: 'user_id,period_start' },
+            ),
+        ]);
+        const error = results.find(result => result.error)?.error;
         setSaving(false);
         if (error) {
             console.error('Erro ao salvar remuneração:', error);
@@ -136,7 +185,7 @@ const EarningsPage: React.FC = () => {
                     <>
                         <div className="rounded-xl bg-primary px-4 py-4 text-center text-white">
                             <p className="text-xs text-primary-medium">{periodIndex === 0 ? 'Bruto estimado no ciclo, até agora' : 'Bruto estimado no ciclo'}</p>
-                            <p className="text-2xl font-bold">{money(estimate.total)}</p>
+                            <p className="text-2xl font-bold">{money(estimate.total + bonus + perDiem)}</p>
                             <p className="text-xs text-accent">sendo {money(estimate.extrasTotal)} das horas extras e adicionais</p>
                         </div>
 
@@ -150,6 +199,8 @@ const EarningsPage: React.FC = () => {
                                 {pay.night_premium && <Line label="Adicional noturno 20%" detail={formatMinutesToHours(estimate.nightMinutes)} value={estimate.night} />}
                                 <Line label="DSR sobre as horas" value={estimate.dsr} />
                                 {pay.hazard_pay && <Line label="Periculosidade sobre as horas" value={estimate.hazardOnExtras} />}
+                                {bonus > 0 && <Line label="Prêmios e gratificações" value={bonus} />}
+                                {perDiem > 0 && <Line label="Diárias" value={perDiem} />}
                             </div>
                         </section>
                     </>
@@ -162,18 +213,11 @@ const EarningsPage: React.FC = () => {
                 <section>
                     <h2 className="px-4 mb-1.5 text-xs font-medium text-muted-foreground">Sua remuneração</h2>
                     <div className="bg-white rounded-xl shadow-soft divide-y divide-gray-100">
-                        <label className={rowStyle}>
-                            <span className={labelStyle}>Salário base</span>
-                            <input
-                                type="text"
-                                inputMode="decimal"
-                                placeholder="0,00"
-                                value={salaryText}
-                                onChange={e => { setSalaryText(e.target.value); update({ salary: parseMoney(e.target.value) }); }}
-                                onBlur={() => setSalaryText(formatMoneyInput(pay.salary))}
-                                className={`${pillStyle} w-32 text-right`}
-                            />
-                        </label>
+                        <MoneyField
+                            label="Salário base"
+                            value={salaryText}
+                            onChange={text => { setSalaryText(text); update({ salary: parseMoney(text) }); }}
+                        />
                         <div className={rowStyle}>
                             <span className={labelStyle}>Periculosidade (30%)</span>
                             <Toggle label="Periculosidade" checked={pay.hazard_pay} onChange={v => update({ hazard_pay: v })} />
@@ -190,9 +234,17 @@ const EarningsPage: React.FC = () => {
                     </div>
                 </section>
 
+                <section>
+                    <h2 className="px-4 mb-1.5 text-xs font-medium text-muted-foreground">Valores deste ciclo</h2>
+                    <div className="bg-white rounded-xl shadow-soft divide-y divide-gray-100">
+                        <MoneyField label="Prêmios e gratificações" detail="Total do ciclo" value={extras.bonus} onChange={v => updateExtras({ bonus: v })} />
+                        <MoneyField label="Diárias" detail="Total do ciclo" value={extras.perDiem} onChange={v => updateExtras({ perDiem: v })} />
+                    </div>
+                </section>
+
                 <p className="flex items-start gap-1.5 px-4 text-xs text-muted-foreground">
                     <Info className="w-3.5 h-3.5 mt-px flex-shrink-0" />
-                    Estimativa antes dos descontos. Não inclui prêmios, diárias nem gratificações. Por causa da hora noturna reduzida, as horas daqui podem ser um pouco maiores que as das outras telas. Confira com o seu holerite.
+                    Estimativa antes dos descontos. Prêmios e diárias são somados como você informar, sem entrar no cálculo das horas. Por causa da hora noturna reduzida, as horas daqui podem ser um pouco maiores que as das outras telas. Confira com o seu holerite.
                 </p>
             </div>
 
