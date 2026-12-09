@@ -6,7 +6,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { useJourneys } from '../contexts/JourneyContext';
 import { useToast } from '../hooks/useToast';
 import { supabase } from '../lib/supabaseClient';
-import { DEFAULT_PAY_SETTINGS, estimatePay, PaySettings } from '../lib/pay';
+import { deductionsFor, DEFAULT_PAY_SETTINGS, estimatePay, PaySettings, TAX_YEAR } from '../lib/pay';
 import { addDaysToDateString, formatMinutesToHours, formatPeriodRange, getJourneysInPeriod, getLocalDateString } from '../lib/utils';
 import { AccountingPeriod } from '../types';
 
@@ -44,8 +44,8 @@ const Line: React.FC<{ label: string; detail?: string; value: number }> = ({ lab
 );
 
 // Valores fora do cálculo das horas, como o motorista digitou, por ciclo.
-type Extras = { bonus: string; perDiem: string };
-const NO_EXTRAS: Extras = { bonus: '', perDiem: '' };
+type Extras = { gratification: string; bonus: string; perDiem: string; advance: string; others: string };
+const NO_EXTRAS: Extras = { gratification: '', bonus: '', perDiem: '', advance: '', others: '' };
 
 const MoneyField: React.FC<{ label: string; detail?: string; value: string; onChange: (text: string) => void }> = ({ label, detail, value, onChange }) => (
     <label className={rowStyle}>
@@ -65,6 +65,13 @@ const MoneyField: React.FC<{ label: string; detail?: string; value: string; onCh
     </label>
 );
 
+const TotalLine: React.FC<{ label: string; value: number }> = ({ label, value }) => (
+    <div className={`${rowStyle} font-bold text-sm text-primary-dark`}>
+        <span>{label}</span>
+        <span className="whitespace-nowrap">{money(value)}</span>
+    </div>
+);
+
 const EarningsPage: React.FC = () => {
     const navigate = useNavigate();
     const { user } = useAuth();
@@ -81,7 +88,7 @@ const EarningsPage: React.FC = () => {
         if (!user) return;
         supabase
             .from('pay_settings')
-            .select('salary, hazard_pay, night_premium, overtime_rate, holiday_rate')
+            .select('salary, hazard_pay, night_premium, overtime_rate, holiday_rate, dependents')
             .eq('user_id', user.id)
             .maybeSingle()
             .then(({ data, error }) => {
@@ -92,13 +99,16 @@ const EarningsPage: React.FC = () => {
             });
         supabase
             .from('pay_extras')
-            .select('period_start, bonus, per_diem')
+            .select('period_start, gratification, bonus, per_diem, advance, other_deductions')
             .eq('user_id', user.id)
             .then(({ data, error }) => {
                 if (error) return console.error('Erro ao carregar prêmios e diárias:', error);
                 const loaded = Object.fromEntries((data || []).map(row => [row.period_start, {
+                    gratification: formatMoneyInput(Number(row.gratification)),
                     bonus: formatMoneyInput(Number(row.bonus)),
                     perDiem: formatMoneyInput(Number(row.per_diem)),
+                    advance: formatMoneyInput(Number(row.advance)),
+                    others: formatMoneyInput(Number(row.other_deductions)),
                 }]));
                 // O que já foi digitado enquanto carregava tem prioridade.
                 setExtrasByPeriod(current => ({ ...loaded, ...current }));
@@ -122,8 +132,15 @@ const EarningsPage: React.FC = () => {
     );
 
     const extras = (period && extrasByPeriod[period.start]) || NO_EXTRAS;
+    const gratification = parseMoney(extras.gratification);
     const bonus = parseMoney(extras.bonus);
     const perDiem = parseMoney(extras.perDiem);
+    const advance = parseMoney(extras.advance);
+    const others = parseMoney(extras.others);
+    const salaryBase = (estimate?.total || 0) + gratification;
+    const gross = salaryBase + bonus + perDiem;
+    const taxes = deductionsFor(salaryBase, bonus, pay.dependents);
+    const totalDeductions = taxes.inss + taxes.incomeTax + advance + others;
     const updateExtras = (values: Partial<Extras>) => {
         if (period) setExtrasByPeriod(current => ({ ...current, [period.start]: { ...(current[period.start] || NO_EXTRAS), ...values } }));
     };
@@ -141,7 +158,7 @@ const EarningsPage: React.FC = () => {
         const results = await Promise.all([
             supabase.from('pay_settings').upsert({ ...pay, user_id: user.id, updated_at }, { onConflict: 'user_id' }),
             supabase.from('pay_extras').upsert(
-                { user_id: user.id, period_start: period.start, bonus, per_diem: perDiem, updated_at },
+                { user_id: user.id, period_start: period.start, gratification, bonus, per_diem: perDiem, advance, other_deductions: others, updated_at },
                 { onConflict: 'user_id,period_start' },
             ),
         ]);
@@ -184,13 +201,13 @@ const EarningsPage: React.FC = () => {
                 {estimate && pay.salary > 0 ? (
                     <>
                         <div className="rounded-xl bg-primary px-4 py-4 text-center text-white">
-                            <p className="text-xs text-primary-medium">{periodIndex === 0 ? 'Bruto estimado no ciclo, até agora' : 'Bruto estimado no ciclo'}</p>
-                            <p className="text-2xl font-bold">{money(estimate.total + bonus + perDiem)}</p>
-                            <p className="text-xs text-accent">sendo {money(estimate.extrasTotal)} das horas extras e adicionais</p>
+                            <p className="text-xs text-primary-medium">{periodIndex === 0 ? 'Líquido estimado no ciclo, até agora' : 'Líquido estimado no ciclo'}</p>
+                            <p className="text-2xl font-bold">{money(gross - totalDeductions)}</p>
+                            <p className="text-xs text-accent">bruto de {money(gross)}, com {money(estimate.extrasTotal)} em horas</p>
                         </div>
 
                         <section>
-                            <h2 className="px-4 mb-1.5 text-xs font-medium text-muted-foreground">Como chegamos nesse valor</h2>
+                            <h2 className="px-4 mb-1.5 text-xs font-medium text-muted-foreground">Ganhos</h2>
                             <div className="bg-white rounded-xl shadow-soft divide-y divide-gray-100">
                                 <Line label="Salário base" value={estimate.salary} />
                                 {pay.hazard_pay && <Line label="Periculosidade 30%" value={estimate.hazard} />}
@@ -199,9 +216,25 @@ const EarningsPage: React.FC = () => {
                                 {pay.night_premium && <Line label="Adicional noturno 20%" detail={formatMinutesToHours(estimate.nightMinutes)} value={estimate.night} />}
                                 <Line label="DSR sobre as horas" value={estimate.dsr} />
                                 {pay.hazard_pay && <Line label="Periculosidade sobre as horas" value={estimate.hazardOnExtras} />}
-                                {bonus > 0 && <Line label="Prêmios e gratificações" value={bonus} />}
+                                {gratification > 0 && <Line label="Gratificação" value={gratification} />}
+                                {bonus > 0 && <Line label="Prêmios" value={bonus} />}
                                 {perDiem > 0 && <Line label="Diárias" value={perDiem} />}
+                                <TotalLine label="Total bruto" value={gross} />
                             </div>
+                        </section>
+
+                        <section>
+                            <h2 className="px-4 mb-1.5 text-xs font-medium text-muted-foreground">Descontos</h2>
+                            <div className="bg-white rounded-xl shadow-soft divide-y divide-gray-100">
+                                <Line label="INSS" value={taxes.inss} />
+                                <Line label="Imposto de renda" detail={taxes.incomeTax ? undefined : 'Isento neste valor'} value={taxes.incomeTax} />
+                                {advance > 0 && <Line label="Adiantamento" value={advance} />}
+                                {others > 0 && <Line label="Outros descontos" value={others} />}
+                                <TotalLine label="Total de descontos" value={totalDeductions} />
+                            </div>
+                            <p className="px-4 pt-1.5 text-xs text-muted-foreground">
+                                FGTS do ciclo: {money(taxes.fgts)}. A empresa deposita, não sai do seu salário.
+                            </p>
                         </section>
                     </>
                 ) : (
@@ -229,6 +262,15 @@ const EarningsPage: React.FC = () => {
                             </span>
                             <Toggle label="Adicional noturno" checked={pay.night_premium} onChange={v => update({ night_premium: v })} />
                         </div>
+                        <label className={rowStyle}>
+                            <span className={labelStyle}>
+                                Dependentes
+                                <span className="block text-xs text-muted-foreground">Para o imposto de renda</span>
+                            </span>
+                            <select value={pay.dependents} onChange={e => update({ dependents: Number(e.target.value) })} className={`${pillStyle} appearance-none text-center`}>
+                                {Array.from({ length: 11 }, (_, n) => <option key={n} value={n}>{n}</option>)}
+                            </select>
+                        </label>
                         {rateSelect('Hora extra comum', pay.overtime_rate, [50, 60, 70, 80, 100], v => update({ overtime_rate: v }))}
                         {rateSelect('Feriado e folga trabalhada', pay.holiday_rate, [100, 120, 150], v => update({ holiday_rate: v }))}
                     </div>
@@ -237,14 +279,17 @@ const EarningsPage: React.FC = () => {
                 <section>
                     <h2 className="px-4 mb-1.5 text-xs font-medium text-muted-foreground">Valores deste ciclo</h2>
                     <div className="bg-white rounded-xl shadow-soft divide-y divide-gray-100">
-                        <MoneyField label="Prêmios e gratificações" detail="Total do ciclo" value={extras.bonus} onChange={v => updateExtras({ bonus: v })} />
+                        <MoneyField label="Gratificação" detail="Valor fixo, entra no INSS e no FGTS" value={extras.gratification} onChange={v => updateExtras({ gratification: v })} />
+                        <MoneyField label="Prêmios" detail="Desempenho, só paga imposto de renda" value={extras.bonus} onChange={v => updateExtras({ bonus: v })} />
                         <MoneyField label="Diárias" detail="Total do ciclo" value={extras.perDiem} onChange={v => updateExtras({ perDiem: v })} />
+                        <MoneyField label="Adiantamento" detail="O que já recebeu antes" value={extras.advance} onChange={v => updateExtras({ advance: v })} />
+                        <MoneyField label="Outros descontos" detail="Vale, plano, sindicato, faltas" value={extras.others} onChange={v => updateExtras({ others: v })} />
                     </div>
                 </section>
 
                 <p className="flex items-start gap-1.5 px-4 text-xs text-muted-foreground">
                     <Info className="w-3.5 h-3.5 mt-px flex-shrink-0" />
-                    Estimativa antes dos descontos. Prêmios e diárias são somados como você informar, sem entrar no cálculo das horas. Por causa da hora noturna reduzida, as horas daqui podem ser um pouco maiores que as das outras telas. Confira com o seu holerite.
+                    Estimativa. INSS e imposto de renda pelas tabelas de {TAX_YEAR}, sem pensão alimentícia. Diárias não entram na base deles. Por causa da hora noturna reduzida, as horas daqui podem ser um pouco maiores que as das outras telas. Confira com o seu holerite.
                 </p>
             </div>
 

@@ -8,6 +8,7 @@ export interface PaySettings {
     night_premium: boolean;   // adicional noturno (20%)
     overtime_rate: number;    // % da hora extra comum
     holiday_rate: number;     // % em feriado e folga trabalhada
+    dependents: number;       // para o imposto de renda
 }
 
 // Padrão CLT. A periculosidade depende da atividade, por isso começa desligada.
@@ -17,6 +18,7 @@ export const DEFAULT_PAY_SETTINGS: PaySettings = {
     night_premium: true,
     overtime_rate: 50,
     holiday_rate: 100,
+    dependents: 0,
 };
 
 const MONTHLY_HOURS = 220;
@@ -123,4 +125,58 @@ export const estimatePay = (
         salary, hazard, overtime, holiday, night, dsr, hazardOnExtras, extrasTotal,
         total: salary + hazard + extrasTotal,
     };
+};
+
+// Tabelas de 2026. Atualizar quando o governo publicar as próximas.
+// INSS: Portaria Interministerial MPS/MF nº 13/2026. IR: Receita Federal e Lei 15.270/2025.
+export const TAX_YEAR = 2026;
+const INSS_BRACKETS = [
+    { upTo: 1621.00, rate: 0.075 },
+    { upTo: 2902.84, rate: 0.09 },
+    { upTo: 4354.27, rate: 0.12 },
+    { upTo: 8475.55, rate: 0.14 }, // teto
+];
+const IR_BRACKETS = [
+    { upTo: 2428.80, rate: 0, deduction: 0 },
+    { upTo: 2826.65, rate: 0.075, deduction: 182.16 },
+    { upTo: 3751.05, rate: 0.15, deduction: 394.16 },
+    { upTo: 4664.68, rate: 0.225, deduction: 675.49 },
+    { upTo: Infinity, rate: 0.275, deduction: 908.73 },
+];
+const IR_SIMPLIFIED_DISCOUNT = 607.20;
+const IR_PER_DEPENDENT = 189.59;
+const FGTS_RATE = 0.08;
+
+const toCents = (value: number) => Math.round(value * 100) / 100;
+
+/** Contribuição do empregado: cada alíquota vale só para a parte do salário na sua faixa. */
+export const inssFor = (taxable: number): number => {
+    let total = 0;
+    let from = 0;
+    for (const { upTo, rate } of INSS_BRACKETS) {
+        // A folha descarta os décimos de centavo faixa a faixa.
+        total += Math.floor(Math.max(0, Math.min(taxable, upTo) - from) * rate * 100 + 1e-6) / 100;
+        from = upTo;
+    }
+    return toCents(total);
+};
+
+/** Imposto retido na fonte. */
+export const incomeTaxFor = (taxable: number, inss: number, dependents = 0): number => {
+    const base = Math.max(0, taxable - Math.max(inss + dependents * IR_PER_DEPENDENT, IR_SIMPLIFIED_DISCOUNT));
+    const { rate, deduction } = IR_BRACKETS.find(bracket => base <= bracket.upTo)!;
+    const tax = base * rate - deduction;
+    // Redução da Lei 15.270: zera até R$ 5.000 e diminui até acabar em R$ 7.350.
+    const reduction = taxable <= 5000 ? 312.89 : taxable <= 7350 ? 978.62 - 0.133145 * taxable : 0;
+    return toCents(Math.max(0, tax - reduction));
+};
+
+/**
+ * `salaryBase` vale para INSS e FGTS: salário, horas, periculosidade e gratificação.
+ * Prêmios ficam fora dela (CLT, art. 457), mas pagam imposto de renda. Diárias
+ * não entram em nenhuma das duas.
+ */
+export const deductionsFor = (salaryBase: number, bonus: number, dependents: number) => {
+    const inss = inssFor(salaryBase);
+    return { inss, incomeTax: incomeTaxFor(salaryBase + bonus, inss, dependents), fgts: toCents(salaryBase * FGTS_RATE) };
 };
