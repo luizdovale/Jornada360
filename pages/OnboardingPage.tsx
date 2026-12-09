@@ -255,8 +255,8 @@ const OnboardingPage: React.FC = () => {
                             <p className="flex items-center gap-2 text-sm font-semibold text-primary-dark mb-3">
                                 <Briefcase className="w-4 h-4 text-primary" /> Tipo de escala
                             </p>
-                            <div className="grid grid-cols-2 gap-2">
-                                {['6x1', '5x2', '6x2', '12x36'].map(pattern => (
+                            <div className="grid grid-cols-3 gap-2">
+                                {['6x1', '5x2', '6x2', '4x2', '12x36'].map(pattern => (
                                     <button
                                         key={pattern}
                                         type="button"

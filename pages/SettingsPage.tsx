@@ -218,6 +218,7 @@ const SettingsPage: React.FC = () => {
                                     <option value="6x1">6x1</option>
                                     <option value="6x2">6x2</option>
                                     <option value="5x2">5x2</option>
+                                    <option value="4x2">4x2</option>
                                     <option value="12x36">12x36</option>
                                 </select>
                                 {chevron}
