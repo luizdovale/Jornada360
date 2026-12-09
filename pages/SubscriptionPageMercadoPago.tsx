@@ -292,7 +292,7 @@ const SubscriptionPageMercadoPago: React.FC = () => {
     };
 
     return (
-        <div className="min-h-screen bg-primary flex flex-col p-6 pb-20 overflow-x-hidden">
+        <div className="min-h-screen bg-navy-gradient flex flex-col p-6 pb-20 overflow-x-hidden">
             <button onClick={() => navigate(-1)} className="mb-8 text-white flex items-center gap-2 opacity-80 hover:opacity-100 transition-opacity">
                 <ArrowLeft className="w-5 h-5" /> Voltar
             </button>

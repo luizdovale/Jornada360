@@ -128,7 +128,7 @@ const PdfPreviewModal: React.FC<PdfPreviewModalProps> = ({ isOpen, onClose, pdfU
         <div className="fixed inset-0 bg-black/80 z-50 flex flex-col sm:items-center sm:justify-center sm:p-4 animate-in fade-in-0" onClick={onClose}>
             <div className="bg-gray-200 shadow-lg w-full h-full flex flex-col overflow-hidden sm:max-w-4xl sm:h-[95vh] sm:rounded-2xl" onClick={e => e.stopPropagation()}>
                 {/* Header */}
-                <div className="bg-primary text-white flex-shrink-0" style={{ paddingTop: 'env(safe-area-inset-top)' }}>
+                <div className="bg-navy-gradient text-white flex-shrink-0" style={{ paddingTop: 'env(safe-area-inset-top)' }}>
                     <div className="relative h-14 flex items-center justify-center px-14">
                         <button onClick={onClose} aria-label="Fechar" className="absolute left-2 flex h-11 w-11 items-center justify-center rounded-full active:bg-white/10">
                             <X className="w-5 h-5" />

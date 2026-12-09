@@ -15,7 +15,7 @@ const MainLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
             <Sidebar isOpen={isSidebarOpen} setIsOpen={setIsSidebarOpen} />
             <div className="flex flex-col min-h-screen">
                 <Header onMenuClick={() => setIsSidebarOpen(true)} />
-                <main className="flex-1 bg-background rounded-t-3xl shadow-soft">
+                <main className="relative -mt-6 flex-1 bg-background rounded-t-3xl shadow-soft">
                     <div className="max-w-md mx-auto px-4 pb-8 pt-4 md:max-w-2xl lg:max-w-4xl">
                         {children}
                     </div>

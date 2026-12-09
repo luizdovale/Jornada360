@@ -237,7 +237,7 @@ const EarningsPage: React.FC = () => {
 
                 {estimate && pay.salary > 0 ? (
                     <>
-                        <div className="rounded-xl bg-primary px-4 py-4 text-center text-white">
+                        <div className="rounded-xl bg-navy-gradient px-4 py-4 text-center text-white">
                             <p className="text-xs text-primary-medium">{periodIndex === 0 ? 'Líquido estimado do mês, até agora' : 'Líquido estimado do mês'}</p>
                             <p className="text-2xl font-bold">{money(gross - totalDeductions)}</p>
                             <p className="text-xs text-accent">bruto de {money(gross)}, descontos de {money(totalDeductions)}</p>

@@ -342,7 +342,7 @@ const SubscriptionPageAsaas: React.FC = () => {
                 className="mx-auto flex max-w-md flex-col gap-4 px-4 pt-4"
                 style={{ paddingBottom: mainAction ? 'calc(7rem + var(--safe-bottom))' : 'calc(2rem + var(--safe-bottom))' }}
             >
-                <div className="rounded-xl bg-primary p-4 text-white">
+                <div className="rounded-xl bg-navy-gradient p-4 text-white">
                     <h2 className="mb-2 text-base font-bold">Jornada360 PRO</h2>
                     <ul className="space-y-1.5">
                         {FEATURES.map(feature => (

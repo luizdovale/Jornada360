@@ -10,7 +10,7 @@ const ProtectedRoute: React.FC<{ children: React.ReactElement }> = ({ children }
     if (loading) {
         // Mostra uma tela de carregamento enquanto verifica a autenticação
         return (
-            <div className="min-h-screen bg-primary-dark flex items-center justify-center">
+            <div className="min-h-screen bg-navy-gradient flex items-center justify-center">
                 <div className="w-16 h-16 border-4 border-dashed rounded-full animate-spin border-accent"></div>
             </div>
         );

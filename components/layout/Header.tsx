@@ -56,7 +56,7 @@ const Header: React.FC<{ onMenuClick: () => void }> = ({ onMenuClick }) => {
     };
 
     return (
-        <header className="bg-primary pt-10 pb-20 px-5 text-white">
+        <header className="bg-navy-gradient pt-10 pb-[104px] px-5 text-white">
             <div className="max-w-md mx-auto md:max-w-2xl lg:max-w-4xl">
                 <div className="flex items-center justify-between mb-6">
                     <div className="flex items-center gap-2">
