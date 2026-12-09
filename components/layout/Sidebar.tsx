@@ -3,7 +3,7 @@ import React from 'react';
 // @ts-ignore
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
-import { Home, List, Settings, FileText, LogOut, X, User, CalendarDays, ShieldCheck, Crown } from 'lucide-react';
+import { Home, List, Settings, FileText, LogOut, X, User, CalendarDays, ShieldCheck, Crown, Wallet } from 'lucide-react';
 import Jornada360Icon from '../ui/Jornada360Icon';
 
 const NavItem = ({ icon: Icon, label, path, onClick, highlight = false }: { icon: any, label: string, path?: string, onClick?: () => void, highlight?: boolean }) => {
@@ -61,6 +61,7 @@ const Sidebar: React.FC<{ isOpen: boolean; setIsOpen: (isOpen: boolean) => void;
                     <NavItem icon={CalendarDays} label="Calendário de Escala" path="/calendar" onClick={() => setIsOpen(false)}/>
                     <NavItem icon={Settings} label="Configurações" path="/settings" onClick={() => setIsOpen(false)}/>
                     <NavItem icon={FileText} label="Exportar PDF" path="/reports" onClick={() => setIsOpen(false)}/>
+                    <NavItem icon={Wallet} label="Estimativa de ganhos" path="/earnings" onClick={() => setIsOpen(false)}/>
                     <NavItem icon={User} label="Meu Perfil" path="/profile" onClick={() => setIsOpen(false)}/>
                     {/* Assinantes também precisam chegar à tela de assinatura (ver status, pagar cobrança, cancelar). */}
                     {isPro ? (
