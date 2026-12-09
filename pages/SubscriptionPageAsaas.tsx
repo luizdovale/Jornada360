@@ -5,17 +5,28 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { supabase } from '../lib/supabaseClient';
 import { useToast } from '../hooks/useToast';
-import { Check, ShieldCheck, CalendarRange, Clock, ArrowLeft, Loader2, CreditCard, QrCode, ExternalLink } from 'lucide-react';
-import Jornada360Icon from '../components/ui/Jornada360Icon';
+import { Check, Loader2, CreditCard, QrCode, ExternalLink } from 'lucide-react';
+import ScreenHeader from '../components/layout/ScreenHeader';
 import ConfirmationModal from '../components/ui/ConfirmationModal';
 
 type Interval = 'monthly' | 'yearly';
 type Method = 'card' | 'pix';
 
-const PLANS: Record<Interval, { label: string; price: string; suffix: string; note?: string }> = {
-    monthly: { label: 'Plano Mensal', price: 'R$ 9,90', suffix: '/mês' },
-    yearly: { label: 'Plano Anual', price: 'R$ 99,90', suffix: '/ano', note: 'Equivale a R$ 8,33/mês — 2 meses grátis' },
+const PLANS: Record<Interval, { label: string; price: string; suffix: string; note: string }> = {
+    yearly: { label: 'Anual', price: 'R$ 99,90', suffix: '/ano', note: '2 meses grátis' },
+    monthly: { label: 'Mensal', price: 'R$ 9,90', suffix: '/mês', note: 'cobrado todo mês' },
 };
+
+const FEATURES = [
+    'Relatórios em PDF ilimitados',
+    'Calendário de escala completo, sem limite de meses',
+    'Suporte prioritário',
+];
+
+// Linha de uma lista agrupada, no mesmo padrão das outras telas.
+const rowStyle = 'flex items-center justify-between gap-3 min-h-[48px] px-4 text-sm text-primary-dark';
+const groupStyle = 'bg-white rounded-xl shadow-soft divide-y divide-gray-100';
+const titleStyle = 'px-4 mb-1.5 text-xs font-medium text-muted-foreground';
 
 const formatDate = (iso: string) => new Date(iso).toLocaleDateString('pt-BR');
 const formatDay = (ymd: string) => new Date(ymd + 'T00:00:00').toLocaleDateString('pt-BR');
@@ -103,15 +114,11 @@ const SubscriptionPageAsaas: React.FC = () => {
         setInterval(asaasActive && subscription?.billing_interval ? subscription.billing_interval : 'yearly');
     }, [asaasActive, subscription?.billing_interval]);
 
-    const features = [
-        { icon: ShieldCheck, text: "Relatórios em PDF ilimitados" },
-        { icon: CalendarRange, text: "Calendário de escala completo, sem limite de meses" },
-        { icon: Clock, text: "Suporte prioritário" },
-    ];
-
     const handleSubscribe = async () => {
         if (needsCpf && !isValidCpf(cpf)) {
             setCpfError('Informe um CPF válido.');
+            // O botão fica fixo no rodapé: leva a tela até o campo com erro.
+            document.getElementById('sub_cpf')?.focus();
             return;
         }
         setLoading(true);
@@ -164,166 +171,158 @@ const SubscriptionPageAsaas: React.FC = () => {
 
     const plan = PLANS[interval];
     const showSubscribeForm = !isLegacyPro && (!asaasActive || changingMethod);
+    const isCard = subscription?.payment_method === 'card';
 
-    const methodOption = (value: Method, Icon: any, title: string, subtitle: string) => (
-        <button
-            type="button"
-            onClick={() => setMethod(value)}
-            aria-pressed={method === value}
-            className={`p-3 rounded-2xl border-2 text-left transition-colors ${method === value ? 'border-primary bg-primary-light' : 'border-gray-200 hover:border-gray-300'}`}
-        >
-            <Icon className="w-5 h-5 text-primary-dark mb-1" />
-            <p className="text-sm font-bold text-primary-dark">{title}</p>
-            <p className="text-[11px] text-gray-500 leading-snug">{subtitle}</p>
+    const methodRow = (value: Method, Icon: any, title: string, subtitle: string) => (
+        <button type="button" onClick={() => setMethod(value)} aria-pressed={method === value} className="flex w-full items-center gap-3 px-4 py-2.5 text-left">
+            <Icon className="w-5 h-5 flex-shrink-0 text-primary-dark" />
+            <span className="min-w-0 flex-1">
+                <span className="block text-sm font-medium text-primary-dark">{title}</span>
+                <span className="block text-xs text-muted-foreground">{subtitle}</span>
+            </span>
+            <Check className={`w-5 h-5 flex-shrink-0 text-primary ${method === value ? '' : 'invisible'}`} />
         </button>
     );
 
     const renderSubscribeForm = () => (
-        <div className="space-y-4">
+        <>
             {proUntil && (
-                <div className="p-3 rounded-2xl bg-green-50 text-green-800 text-xs text-center">
+                <div className="p-3 rounded-xl bg-green-50 text-green-800 text-xs text-center">
                     Você é PRO até <strong>{formatDate(proUntil)}</strong>.
                     <br />Assinando agora, a primeira cobrança só acontece nessa data.
                 </div>
             )}
 
-            <div className="grid grid-cols-2 gap-2">
-                {methodOption('card', CreditCard, 'Cartão', 'Cobrado automaticamente a cada período')}
-                {methodOption('pix', QrCode, 'Pix', 'Cobrança enviada por e-mail a cada período')}
-            </div>
+            <section>
+                <h2 className={titleStyle}>Plano</h2>
+                {/* O anual é o plano recomendado (paga uma vez por ano e a taxa pesa menos). */}
+                <div className="grid grid-cols-2 gap-3">
+                    {(Object.keys(PLANS) as Interval[]).map(key => (
+                        <button
+                            key={key}
+                            type="button"
+                            onClick={() => setInterval(key)}
+                            aria-pressed={interval === key}
+                            className={`rounded-xl border-2 bg-white p-3 text-left shadow-soft ${interval === key ? 'border-primary' : 'border-white'}`}
+                        >
+                            <span className="block text-xs text-muted-foreground">{PLANS[key].label}</span>
+                            <span className="block text-xl font-bold text-primary-dark">{PLANS[key].price}</span>
+                            <span className={`block text-xs ${key === 'yearly' ? 'font-semibold text-green-700' : 'text-muted-foreground'}`}>{PLANS[key].note}</span>
+                        </button>
+                    ))}
+                </div>
+            </section>
+
+            <section>
+                <h2 className={titleStyle}>Forma de pagamento</h2>
+                <div className={groupStyle}>
+                    {methodRow('card', CreditCard, 'Cartão', 'Cobrado automaticamente a cada período')}
+                    {methodRow('pix', QrCode, 'Pix', 'Cobrança enviada por e-mail a cada período')}
+                </div>
+            </section>
 
             {needsCpf && (
                 <div>
-                    <label htmlFor="sub_cpf" className="block text-xs font-medium text-gray-500 mb-1.5">CPF do titular</label>
-                    <input
-                        id="sub_cpf"
-                        type="text"
-                        inputMode="numeric"
-                        autoComplete="off"
-                        value={cpf}
-                        onChange={e => { setCpf(formatCpf(e.target.value)); setCpfError(''); }}
-                        placeholder="000.000.000-00"
-                        className={`block w-full h-11 px-3 border rounded-lg bg-white text-base text-primary-dark outline-none focus:ring-2 focus:ring-primary/20 ${cpfError ? 'border-red-400' : 'border-gray-200 focus:border-primary'}`}
-                        aria-invalid={!!cpfError}
-                        aria-describedby="sub_cpf_help"
-                    />
-                    <p id="sub_cpf_help" className={`text-[11px] mt-1 ${cpfError ? 'text-red-600' : 'text-gray-500'}`}>
+                    <div className={`bg-white rounded-xl shadow-soft ${cpfError ? 'ring-1 ring-red-400' : ''}`}>
+                        <label className={rowStyle}>
+                            <span className="whitespace-nowrap">CPF do titular</span>
+                            <input
+                                id="sub_cpf"
+                                type="text"
+                                inputMode="numeric"
+                                autoComplete="off"
+                                value={cpf}
+                                onChange={e => { setCpf(formatCpf(e.target.value)); setCpfError(''); }}
+                                placeholder="000.000.000-00"
+                                className="flex-1 min-w-0 bg-transparent text-right text-base text-primary-dark placeholder-gray-400 outline-none"
+                                aria-invalid={!!cpfError}
+                                aria-describedby="sub_cpf_help"
+                            />
+                        </label>
+                    </div>
+                    <p id="sub_cpf_help" className={`px-4 mt-1.5 text-xs ${cpfError ? 'text-red-600' : 'text-muted-foreground'}`}>
                         {cpfError || 'Exigido pelo Asaas para emitir a cobrança. Pedimos só uma vez.'}
                     </p>
                 </div>
             )}
 
-            <button
-                type="button"
-                onClick={handleSubscribe}
-                disabled={loading}
-                className="w-full bg-accent text-primary-dark font-black py-4 rounded-2xl flex items-center justify-center gap-3 shadow-lg active:scale-[0.98] transition-all disabled:opacity-50"
-            >
-                {loading
-                    ? <Loader2 className="w-6 h-6 animate-spin" />
-                    : <>{method === 'pix' ? <QrCode className="w-5 h-5" /> : <CreditCard className="w-5 h-5" />} Assinar com {method === 'pix' ? 'Pix' : 'cartão'}</>}
-            </button>
-
             {changingMethod && (
-                <button type="button" onClick={() => setChangingMethod(false)} className="w-full text-sm text-gray-500 py-1">
-                    Voltar
+                <button type="button" onClick={() => setChangingMethod(false)} className="w-full text-sm text-muted-foreground py-1">
+                    Voltar sem trocar
                 </button>
             )}
-        </div>
+        </>
     );
 
-    const renderAsaasStatus = () => {
-        const isCard = subscription?.payment_method === 'card';
-        const intervalLabel = subscription?.billing_interval === 'yearly' ? 'anual' : 'mensal';
-
-        if (!isPro) {
-            // Criada, mas a primeira cobrança ainda não foi paga (ou venceu).
-            return (
-                <div className="space-y-3">
-                    <div className="p-3 rounded-2xl bg-amber-50 border border-amber-100 text-amber-900 text-xs text-center">
-                        <strong>Aguardando pagamento</strong> da assinatura {intervalLabel} ({isCard ? 'cartão' : 'Pix'}).
-                        <br />Assim que o pagamento for confirmado, o PRO é liberado.
-                    </div>
-                    {openInvoiceUrl ? (
-                        <button
-                            type="button"
-                            onClick={() => openInvoice(openInvoiceUrl)}
-                            className="w-full bg-accent text-primary-dark font-black py-4 rounded-2xl flex items-center justify-center gap-2 shadow-lg active:scale-[0.98] transition-all"
-                        >
-                            <ExternalLink className="w-5 h-5" /> Pagar agora
-                        </button>
-                    ) : (
-                        <p className="text-xs text-center text-gray-500 flex items-center justify-center gap-2">
+    const renderAsaasStatus = () => (
+        <>
+            {!isPro && (
+                // Criada, mas a primeira cobrança ainda não foi paga (ou venceu).
+                <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs text-center">
+                    <strong>Aguardando pagamento.</strong> Assim que for confirmado, o PRO é liberado.
+                    {!openInvoiceUrl && (
+                        <p className="mt-2 flex items-center justify-center gap-2">
                             <Loader2 className="w-4 h-4 animate-spin" /> Gerando sua cobrança...
                         </p>
                     )}
-                    <div className="flex items-center justify-center gap-3">
-                        <button type="button" onClick={() => setChangingMethod(true)} className="text-xs text-gray-500 py-1 whitespace-nowrap">
-                            Trocar forma de pagamento
-                        </button>
-                        <span className="text-gray-300" aria-hidden="true">·</span>
-                        <button
-                            type="button"
-                            onClick={() => setConfirmCancel(true)}
-                            disabled={canceling}
-                            className="text-xs text-gray-500 py-1 whitespace-nowrap disabled:opacity-50"
-                        >
-                            {canceling ? 'Cancelando...' : 'Cancelar assinatura'}
-                        </button>
-                    </div>
                 </div>
-            );
-        }
+            )}
 
-        return (
-            <div className="space-y-3">
-                <div className="p-3 rounded-2xl bg-primary-light text-primary-dark text-xs text-center space-y-1">
-                    <p><strong>Assinatura {intervalLabel} ativa</strong> · {isCard ? 'cartão' : 'Pix'}</p>
-                    {subscription?.current_period_end && (
-                        <p>
-                            Próxima cobrança em {nextChargeDate(subscription.current_period_end)}
-                            {isCard ? ', automática no cartão.' : ', enviada para o seu e-mail.'}
-                        </p>
+            <section>
+                <h2 className={titleStyle}>Sua assinatura</h2>
+                <div className={groupStyle}>
+                    <div className={rowStyle}><span>Plano</span><span>{plan.label} · {plan.price}</span></div>
+                    <div className={rowStyle}><span>Pagamento</span><span>{isCard ? 'Cartão' : 'Pix'}</span></div>
+                    <div className={rowStyle}>
+                        <span>Situação</span>
+                        <span className={`font-semibold ${isPro ? 'text-green-700' : 'text-amber-700'}`}>{isPro ? 'Ativa' : 'Aguardando'}</span>
+                    </div>
+                    {isPro && subscription?.current_period_end && (
+                        <div className={rowStyle}><span>Próxima cobrança</span><span>{nextChargeDate(subscription.current_period_end)}</span></div>
                     )}
                 </div>
-                {openInvoiceUrl && (
-                    <button
-                        type="button"
-                        onClick={() => openInvoice(openInvoiceUrl)}
-                        className="w-full bg-primary text-white font-bold py-3 rounded-2xl flex items-center justify-center gap-2 active:scale-[0.98] transition-all"
-                    >
-                        <ExternalLink className="w-4 h-4" /> Pagar cobrança{openDueDate ? ` de ${formatDay(openDueDate)}` : ''}
+                {isPro && (
+                    <p className="px-4 mt-1.5 text-xs text-muted-foreground">
+                        {isCard ? 'A cobrança é automática no cartão.' : 'A cobrança é enviada para o seu e-mail.'}
+                    </p>
+                )}
+            </section>
+
+            <div className={groupStyle}>
+                {!isPro && (
+                    <button type="button" onClick={() => setChangingMethod(true)} className="flex w-full min-h-[48px] items-center justify-center px-4 text-sm text-primary-dark">
+                        Trocar forma de pagamento
                     </button>
                 )}
                 <button
                     type="button"
                     onClick={() => setConfirmCancel(true)}
                     disabled={canceling}
-                    className="w-full text-sm text-gray-500 py-1 disabled:opacity-50"
+                    className="flex w-full min-h-[48px] items-center justify-center px-4 text-sm text-red-700 disabled:opacity-50"
                 >
                     {canceling ? 'Cancelando...' : 'Cancelar assinatura'}
                 </button>
             </div>
-        );
-    };
+        </>
+    );
 
-    const renderAction = () => {
-        if (isLegacyPro) {
-            return (
-                <button
-                    disabled
-                    className="w-full bg-primary/10 text-primary-dark font-black py-4 rounded-2xl flex items-center justify-center gap-3"
-                >
-                    Você já é PRO ✓
-                </button>
-            );
+    // Ação principal, fixa no rodapé: assinar ou pagar a cobrança em aberto.
+    const mainAction = showSubscribeForm
+        ? {
+            onClick: handleSubscribe,
+            icon: method === 'pix' ? QrCode : CreditCard,
+            label: `Assinar com ${method === 'pix' ? 'Pix' : 'cartão'}`,
         }
-        if (showSubscribeForm) return renderSubscribeForm();
-        return renderAsaasStatus();
-    };
+        : !isLegacyPro && openInvoiceUrl
+            ? {
+                onClick: () => openInvoice(openInvoiceUrl),
+                icon: ExternalLink,
+                label: !isPro ? 'Pagar agora' : `Pagar cobrança${openDueDate ? ` de ${formatDay(openDueDate)}` : ''}`,
+            }
+            : null;
 
     return (
-        <div className="min-h-screen bg-primary flex flex-col p-6 pb-20 overflow-x-hidden">
+        <div className="min-h-screen bg-background text-foreground font-sans">
             <ConfirmationModal
                 isOpen={confirmCancel}
                 onClose={() => setConfirmCancel(false)}
@@ -337,74 +336,48 @@ const SubscriptionPageAsaas: React.FC = () => {
                 confirmText="Cancelar assinatura"
             />
 
-            <button onClick={() => navigate(-1)} className="mb-8 text-white flex items-center gap-2 opacity-80 hover:opacity-100 transition-opacity">
-                <ArrowLeft className="w-5 h-5" /> Voltar
-            </button>
+            <ScreenHeader title="Assinatura" onBack={() => navigate(-1)} />
 
-            <div className="max-w-md mx-auto w-full space-y-8">
-                <div className="text-center space-y-4">
-                    <div className="flex justify-center">
-                        <div className="relative">
-                            <Jornada360Icon className="w-20 h-20 text-accent" />
-                            <div className="absolute -top-1 -right-1 bg-accent text-primary-dark text-[10px] font-bold px-2 py-0.5 rounded-full ring-2 ring-primary">PRO</div>
-                        </div>
-                    </div>
-                    <h1 className="text-3xl font-bold text-white">Eleve sua Jornada</h1>
-                    <p className="text-muted-foreground">Exporte seus relatórios e planeje sua escala com antecedência.</p>
-                </div>
-
-                {showSubscribeForm && (
-                    <div className="flex bg-white/10 p-1.5 rounded-2xl">
-                        <button
-                            onClick={() => setInterval('yearly')}
-                            className={`flex-1 py-2.5 text-sm font-bold rounded-xl transition-all ${interval === 'yearly' ? 'bg-white text-primary-dark shadow-md' : 'text-white/70'}`}
-                        >
-                            Anual
-                        </button>
-                        <button
-                            onClick={() => setInterval('monthly')}
-                            className={`flex-1 py-2.5 text-sm font-bold rounded-xl transition-all ${interval === 'monthly' ? 'bg-white text-primary-dark shadow-md' : 'text-white/70'}`}
-                        >
-                            Mensal
-                        </button>
-                    </div>
-                )}
-
-                <div className="bg-white rounded-3xl p-6 shadow-floating border border-accent/20 relative overflow-hidden">
-                    {/* O anual é o plano recomendado (paga uma vez por ano e a taxa pesa menos). */}
-                    {interval === 'yearly' && (
-                        <div className="absolute top-0 right-0 bg-accent text-primary-dark font-bold text-xs px-4 py-1 rounded-bl-2xl">
-                            RECOMENDADO
-                        </div>
-                    )}
-
-                    <div className="mb-6">
-                        <span className="text-sm font-bold text-primary-dark/60 uppercase tracking-widest">{plan.label}</span>
-                        <div className="flex items-baseline gap-1 mt-1">
-                            <span className="text-4xl font-black text-primary-dark">{plan.price}</span>
-                            <span className="text-muted-foreground">{plan.suffix}</span>
-                        </div>
-                        {plan.note && <p className="text-xs text-green-600 font-semibold mt-1">{plan.note}</p>}
-                    </div>
-
-                    <ul className="space-y-4 mb-8">
-                        {features.map((f, i) => (
-                            <li key={i} className="flex items-center gap-3 text-sm text-gray-700">
-                                <div className="bg-green-100 p-1 rounded-full">
-                                    <Check className="w-3.5 h-3.5 text-green-600" />
-                                </div>
-                                {f.text}
+            <div
+                className="mx-auto flex max-w-md flex-col gap-4 px-4 pt-4"
+                style={{ paddingBottom: mainAction ? '7rem' : 'calc(2rem + env(safe-area-inset-bottom))' }}
+            >
+                <div className="rounded-xl bg-primary p-4 text-white">
+                    <h2 className="mb-2 text-base font-bold">Jornada360 PRO</h2>
+                    <ul className="space-y-1.5">
+                        {FEATURES.map(feature => (
+                            <li key={feature} className="flex items-start gap-2 text-sm">
+                                <Check className="mt-0.5 w-4 h-4 flex-shrink-0 text-accent" />
+                                {feature}
                             </li>
                         ))}
                     </ul>
-
-                    {renderAction()}
-
-                    <p className="text-[10px] text-center text-muted-foreground mt-4">
-                        Pagamento processado com segurança pelo Asaas. Renova automaticamente; cancele quando quiser.
-                    </p>
                 </div>
+
+                {isLegacyPro ? (
+                    <div className="rounded-xl bg-white px-4 py-4 text-center text-sm font-bold text-primary-dark shadow-soft">Você já é PRO ✓</div>
+                ) : showSubscribeForm ? renderSubscribeForm() : renderAsaasStatus()}
+
+                <p className="px-4 text-center text-xs text-muted-foreground">
+                    Pagamento processado com segurança pelo Asaas. Renova automaticamente; cancele quando quiser.
+                </p>
             </div>
+
+            {mainAction && (
+                <div
+                    className="fixed bottom-0 inset-x-0 z-40 bg-background/95 px-4 pt-3 backdrop-blur"
+                    style={{ paddingBottom: 'calc(0.75rem + env(safe-area-inset-bottom))' }}
+                >
+                    <button
+                        type="button"
+                        onClick={mainAction.onClick}
+                        disabled={loading}
+                        className="mx-auto flex h-12 w-full max-w-md items-center justify-center gap-2 rounded-xl bg-primary text-sm font-bold text-white transition active:scale-[0.98] disabled:opacity-70"
+                    >
+                        {loading ? <Loader2 className="w-5 h-5 animate-spin" /> : <><mainAction.icon className="w-4 h-4" />{mainAction.label}</>}
+                    </button>
+                </div>
+            )}
         </div>
     );
 };
