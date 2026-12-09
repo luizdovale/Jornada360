@@ -21,6 +21,14 @@
     scroll-margin-top: 25vh;
 }
 
+/* Login com o teclado aberto: topo compacto (ícone ao lado do nome) para nada ficar cortado. */
+:root.keyboard-open .auth-screen { justify-content: flex-start; padding-top: 1rem; }
+:root.keyboard-open .auth-header { flex-direction: row; justify-content: center; gap: 0.5rem; margin-bottom: 0.75rem; }
+:root.keyboard-open .auth-logo { width: 2.25rem; height: 2.25rem; margin-bottom: 0; }
+:root.keyboard-open .auth-title { font-size: 1.125rem; line-height: 1.75rem; }
+:root.keyboard-open .auth-subtitle { display: none; }
+:root.keyboard-open .auth-card { padding: 1.25rem; }
+
 @layer base {
   /* Desabilita o "pull-to-refresh" no Android para parecer mais nativo */
   body {
