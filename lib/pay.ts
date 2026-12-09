@@ -8,7 +8,6 @@ export interface PaySettings {
     night_premium: boolean;   // adicional noturno (20%)
     overtime_rate: number;    // % da hora extra comum
     holiday_rate: number;     // % em feriado e folga trabalhada
-    dependents: number;       // para o imposto de renda
 }
 
 // Padrão CLT. A periculosidade depende da atividade, por isso começa desligada.
@@ -18,7 +17,6 @@ export const DEFAULT_PAY_SETTINGS: PaySettings = {
     night_premium: true,
     overtime_rate: 50,
     holiday_rate: 100,
-    dependents: 0,
 };
 
 const MONTHLY_HOURS = 220;
@@ -144,7 +142,6 @@ const IR_BRACKETS = [
     { upTo: Infinity, rate: 0.275, deduction: 908.73 },
 ];
 const IR_SIMPLIFIED_DISCOUNT = 607.20;
-const IR_PER_DEPENDENT = 189.59;
 const FGTS_RATE = 0.08;
 
 const toCents = (value: number) => Math.round(value * 100) / 100;
@@ -161,9 +158,9 @@ export const inssFor = (taxable: number): number => {
     return toCents(total);
 };
 
-/** Imposto retido na fonte. */
-export const incomeTaxFor = (taxable: number, inss: number, dependents = 0): number => {
-    const base = Math.max(0, taxable - Math.max(inss + dependents * IR_PER_DEPENDENT, IR_SIMPLIFIED_DISCOUNT));
+/** Imposto retido na fonte, sem dependentes. */
+export const incomeTaxFor = (taxable: number, inss: number): number => {
+    const base = Math.max(0, taxable - Math.max(inss, IR_SIMPLIFIED_DISCOUNT));
     const { rate, deduction } = IR_BRACKETS.find(bracket => base <= bracket.upTo)!;
     const tax = base * rate - deduction;
     // Redução da Lei 15.270: zera até R$ 5.000 e diminui até acabar em R$ 7.350.
@@ -176,7 +173,7 @@ export const incomeTaxFor = (taxable: number, inss: number, dependents = 0): num
  * Prêmios ficam fora dela (CLT, art. 457), mas pagam imposto de renda. Diárias
  * não entram em nenhuma das duas.
  */
-export const deductionsFor = (salaryBase: number, bonus: number, dependents: number) => {
+export const deductionsFor = (salaryBase: number, bonus: number) => {
     const inss = inssFor(salaryBase);
-    return { inss, incomeTax: incomeTaxFor(salaryBase + bonus, inss, dependents), fgts: toCents(salaryBase * FGTS_RATE) };
+    return { inss, incomeTax: incomeTaxFor(salaryBase + bonus, inss), fgts: toCents(salaryBase * FGTS_RATE) };
 };

@@ -88,7 +88,7 @@ const EarningsPage: React.FC = () => {
         if (!user) return;
         supabase
             .from('pay_settings')
-            .select('salary, hazard_pay, night_premium, overtime_rate, holiday_rate, dependents')
+            .select('salary, hazard_pay, night_premium, overtime_rate, holiday_rate')
             .eq('user_id', user.id)
             .maybeSingle()
             .then(({ data, error }) => {
@@ -139,7 +139,7 @@ const EarningsPage: React.FC = () => {
     const others = parseMoney(extras.others);
     const salaryBase = (estimate?.total || 0) + gratification;
     const gross = salaryBase + bonus + perDiem;
-    const taxes = deductionsFor(salaryBase, bonus, pay.dependents);
+    const taxes = deductionsFor(salaryBase, bonus);
     const totalDeductions = taxes.inss + taxes.incomeTax + advance + others;
     const updateExtras = (values: Partial<Extras>) => {
         if (period) setExtrasByPeriod(current => ({ ...current, [period.start]: { ...(current[period.start] || NO_EXTRAS), ...values } }));
@@ -262,15 +262,6 @@ const EarningsPage: React.FC = () => {
                             </span>
                             <Toggle label="Adicional noturno" checked={pay.night_premium} onChange={v => update({ night_premium: v })} />
                         </div>
-                        <label className={rowStyle}>
-                            <span className={labelStyle}>
-                                Dependentes
-                                <span className="block text-xs text-muted-foreground">Para o imposto de renda</span>
-                            </span>
-                            <select value={pay.dependents} onChange={e => update({ dependents: Number(e.target.value) })} className={`${pillStyle} appearance-none text-center`}>
-                                {Array.from({ length: 11 }, (_, n) => <option key={n} value={n}>{n}</option>)}
-                            </select>
-                        </label>
                         {rateSelect('Hora extra comum', pay.overtime_rate, [50, 60, 70, 80, 100], v => update({ overtime_rate: v }))}
                         {rateSelect('Feriado e folga trabalhada', pay.holiday_rate, [100, 120, 150], v => update({ holiday_rate: v }))}
                     </div>
@@ -289,7 +280,7 @@ const EarningsPage: React.FC = () => {
 
                 <p className="flex items-start gap-1.5 px-4 text-xs text-muted-foreground">
                     <Info className="w-3.5 h-3.5 mt-px flex-shrink-0" />
-                    Estimativa. INSS e imposto de renda pelas tabelas de {TAX_YEAR}, sem pensão alimentícia. Diárias não entram na base deles. Por causa da hora noturna reduzida, as horas daqui podem ser um pouco maiores que as das outras telas. Confira com o seu holerite.
+                    Estimativa. INSS e imposto de renda pelas tabelas de {TAX_YEAR}, sem dependentes nem pensão alimentícia. Diárias não entram na base deles. Por causa da hora noturna reduzida, as horas daqui podem ser um pouco maiores que as das outras telas. Confira com o seu holerite.
                 </p>
             </div>
 
