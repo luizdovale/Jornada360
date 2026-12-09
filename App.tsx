@@ -1,5 +1,5 @@
 
-import React, { useEffect, useState, useRef } from 'react';
+import React, { useEffect, useLayoutEffect, useState, useRef } from 'react';
 // @ts-ignore
 import { HashRouter, Routes, Route, useNavigate, useLocation } from 'react-router-dom';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
@@ -44,6 +44,11 @@ const AppContent: React.FC = () => {
     const [showSplash, setShowSplash] = useState(true);
     const [showProReminder, setShowProReminder] = useState(false);
     const proReminderShown = useRef(false);
+
+    // Cada tela abre no topo: sem isto a rolagem da tela anterior é mantida.
+    useLayoutEffect(() => {
+        window.scrollTo(0, 0);
+    }, [location.pathname]);
 
     // Tempo mínimo para a Splash Screen
     useEffect(() => {

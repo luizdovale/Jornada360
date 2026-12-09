@@ -26,6 +26,10 @@ export default {
         card: "#FFFFFF",
         foreground: "#1E263C",
       },
+      minHeight: {
+        // Desconta o padding de safe-area do <body>; com 100vh puro toda tela rola no iPhone.
+        screen: "calc(100vh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px))",
+      },
       borderRadius: {
         xl2: "1.5rem",
         xl3: "2rem",
