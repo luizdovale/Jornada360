@@ -122,7 +122,14 @@ const EarningsPage: React.FC = () => {
         [journeys, settingsAt, period, pay],
     );
 
-    const extras = (period && extrasByPeriod[period.start]) || NO_EXTRAS;
+    // Gratificação e diárias costumam se repetir: um mês ainda sem valores herda os do último
+    // mês anterior que tem. Os demais campos mudam todo mês e começam vazios.
+    const extrasFor = (start: string, all: Record<string, Extras>): Extras => {
+        if (all[start]) return all[start];
+        const previous = Object.keys(all).filter(key => key < start).sort().pop();
+        return previous ? { ...NO_EXTRAS, gratification: all[previous].gratification, perDiem: all[previous].perDiem } : NO_EXTRAS;
+    };
+    const extras = period ? extrasFor(period.start, extrasByPeriod) : NO_EXTRAS;
     const gratification = parseMoney(extras.gratification);
     const bonus = parseMoney(extras.bonus);
     const perDiem = parseMoney(extras.perDiem);
@@ -133,7 +140,7 @@ const EarningsPage: React.FC = () => {
     const taxes = deductionsFor(salaryBase, bonus);
     const totalDeductions = taxes.inss + taxes.incomeTax + advance + others;
     const updateExtras = (values: Partial<Extras>) => {
-        if (period) setExtrasByPeriod(current => ({ ...current, [period.start]: { ...(current[period.start] || NO_EXTRAS), ...values } }));
+        if (period) setExtrasByPeriod(current => ({ ...current, [period.start]: { ...extrasFor(period.start, current), ...values } }));
     };
 
     const openPdf = () => {
@@ -274,9 +281,9 @@ const EarningsPage: React.FC = () => {
                 <section>
                     <h2 className="px-4 mb-1.5 text-xs font-medium text-muted-foreground">Valores deste mês</h2>
                     <div className="bg-white rounded-xl shadow-soft divide-y divide-gray-100">
-                        <MoneyField label="Gratificação" detail="Valor fixo, entra no INSS e no FGTS" value={extras.gratification} onChange={v => updateExtras({ gratification: v })} />
+                        <MoneyField label="Gratificação" detail="Repete todo mês, pode alterar" value={extras.gratification} onChange={v => updateExtras({ gratification: v })} />
                         <MoneyField label="Prêmios" detail="Desempenho, só paga imposto de renda" value={extras.bonus} onChange={v => updateExtras({ bonus: v })} />
-                        <MoneyField label="Diárias" detail="Total do mês" value={extras.perDiem} onChange={v => updateExtras({ perDiem: v })} />
+                        <MoneyField label="Diárias" detail="Total do mês, repete e pode alterar" value={extras.perDiem} onChange={v => updateExtras({ perDiem: v })} />
                         <MoneyField label="Adiantamento" detail="O que já recebeu antes" value={extras.advance} onChange={v => updateExtras({ advance: v })} />
                         <MoneyField label="Outros descontos" detail="Vale, plano, sindicato, faltas" value={extras.others} onChange={v => updateExtras({ others: v })} />
                     </div>
