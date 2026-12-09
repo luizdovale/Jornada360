@@ -60,7 +60,7 @@ const Header: React.FC<{ onMenuClick: () => void }> = ({ onMenuClick }) => {
             <div className="max-w-md mx-auto md:max-w-2xl lg:max-w-4xl">
                 <div className="flex items-center justify-between mb-6">
                     <div className="flex items-center gap-2">
-                        <button onClick={onMenuClick} className="w-9 h-9 rounded-full bg-primary-dark/40 flex items-center justify-center text-white transition hover:bg-primary-dark/60">
+                        <button onClick={onMenuClick} className="w-9 h-9 rounded-full bg-white/10 flex items-center justify-center text-white transition hover:bg-white/20">
                             <Menu className="w-5 h-5" />
                         </button>
                     </div>
@@ -70,7 +70,7 @@ const Header: React.FC<{ onMenuClick: () => void }> = ({ onMenuClick }) => {
                                 <Plus className="w-5 h-5" />
                             </Link>
                         ) : (
-                            <Link to="/" className="w-9 h-9 rounded-full bg-primary-dark/40 flex items-center justify-center text-white transition hover:bg-primary-dark/60">
+                            <Link to="/" className="w-9 h-9 rounded-full bg-white/10 flex items-center justify-center text-white transition hover:bg-white/20">
                                 <Home className="w-5 h-5" />
                             </Link>
                         )}
