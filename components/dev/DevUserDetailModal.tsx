@@ -61,12 +61,16 @@ const DevUserDetailModal: React.FC<Props> = ({ userRow, onClose, onChanged }) =>
             toast({ title: 'Ação bloqueada', description: 'Você não pode excluir a própria conta por aqui.', variant: 'destructive' });
             return;
         }
-        if (!window.confirm(`Excluir permanentemente ${userRow.email}? Todos os dados (jornadas, configurações, assinatura) serão apagados. Esta ação não pode ser desfeita.`)) return;
+        if (!window.confirm(`Excluir permanentemente ${userRow.email}? A assinatura será cancelada e todos os dados (jornadas, configurações) serão apagados. Esta ação não pode ser desfeita.`)) return;
         setSaving(true);
-        const { error } = await supabase.rpc('admin_delete_user', { target_id: userRow.id });
+        // A função cancela a assinatura (Asaas/Mercado Pago) antes de apagar o usuário.
+        const { data, error } = await supabase.functions.invoke('delete-account', {
+            body: { confirm: 'EXCLUIR', target_id: userRow.id },
+        });
         setSaving(false);
-        if (error) {
-            toast({ title: 'Erro', description: error.message, variant: 'destructive' });
+        if (error || !data?.deleted) {
+            const body = await error?.context?.json?.().catch(() => null);
+            toast({ title: 'Erro', description: body?.error || 'Não foi possível excluir o usuário.', variant: 'destructive' });
         } else {
             toast({ title: 'Usuário excluído', description: userRow.email });
             onChanged();
