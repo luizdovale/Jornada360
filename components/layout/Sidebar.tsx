@@ -74,7 +74,15 @@ const Sidebar: React.FC<{ isOpen: boolean; setIsOpen: (isOpen: boolean) => void;
                 </nav>
 
                 <div>
-                    <NavItem icon={LogOut} label="Logout" onClick={handleLogout}/>
+                    <a
+                        href="https://www.valetechsolucoes.com.br"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="block px-3 py-2 text-xs text-primary-medium hover:text-white"
+                    >
+                        valetechsolucoes.com.br
+                    </a>
+                    <NavItem icon={LogOut} label="Sair" onClick={handleLogout}/>
                 </div>
             </div>
         </div>
