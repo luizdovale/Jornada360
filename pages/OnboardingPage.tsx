@@ -365,7 +365,7 @@ const OnboardingPage: React.FC = () => {
             </div>
 
             {/* Barra de Navegação Fixa */}
-            <div className="fixed bottom-0 left-0 w-full bg-white border-t border-gray-200 p-4 z-50">
+            <div className="fixed bottom-0 left-0 w-full bg-white border-t border-gray-200 p-4 z-50" style={{ paddingBottom: 'calc(1rem + var(--safe-bottom))' }}>
                 <div className="max-w-md mx-auto flex items-center justify-between">
                     {step > 1 ? (
                         <button

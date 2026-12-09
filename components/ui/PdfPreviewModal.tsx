@@ -164,7 +164,7 @@ const PdfPreviewModal: React.FC<PdfPreviewModalProps> = ({ isOpen, onClose, pdfU
                 </div>
 
                 {/* Footer Actions */}
-                <div className="px-4 pt-3 bg-white border-t flex justify-end gap-3 flex-shrink-0" style={{ paddingBottom: 'calc(0.75rem + env(safe-area-inset-bottom))' }}>
+                <div className="px-4 pt-3 bg-white border-t flex justify-end gap-3 flex-shrink-0" style={{ paddingBottom: 'calc(0.75rem + var(--safe-bottom))' }}>
                      <button
                         onClick={handleDownload}
                         className="px-4 py-2 bg-primary text-white rounded-lg font-semibold hover:bg-primary-dark transition-colors flex items-center gap-2"

@@ -279,7 +279,7 @@ const CalendarPage: React.FC = () => {
             <ScreenHeader title="Calendário" onBack={() => navigate('/')} />
             <div
                 className="mx-auto max-w-md px-4 pt-4 md:max-w-2xl"
-                style={{ paddingBottom: 'calc(2rem + env(safe-area-inset-bottom))' }}
+                style={{ paddingBottom: 'calc(2rem + var(--safe-bottom))' }}
             >
                 <CalendarPageContent />
             </div>

@@ -302,7 +302,7 @@ const SettingsPage: React.FC = () => {
 
             <div
                 className="fixed bottom-0 inset-x-0 z-40 bg-background/95 px-4 pt-3 backdrop-blur"
-                style={{ paddingBottom: 'calc(0.75rem + env(safe-area-inset-bottom))' }}
+                style={{ paddingBottom: 'calc(0.75rem + var(--safe-bottom))' }}
             >
                 <button type="submit" form="settings-form" disabled={loading} className="mx-auto block h-12 w-full max-w-md rounded-xl bg-primary text-sm font-bold text-white transition active:scale-[0.98] disabled:opacity-70 md:max-w-2xl">
                     {loading ? 'Salvando...' : 'Salvar'}

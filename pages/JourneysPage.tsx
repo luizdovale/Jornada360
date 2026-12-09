@@ -310,7 +310,7 @@ const JourneysPage: React.FC = () => {
 
             <div
                 className="fixed bottom-0 inset-x-0 z-40 bg-background/95 px-4 pt-3 backdrop-blur"
-                style={{ paddingBottom: 'calc(0.75rem + env(safe-area-inset-bottom))' }}
+                style={{ paddingBottom: 'calc(0.75rem + var(--safe-bottom))' }}
             >
                 <button type="button" onClick={handleAddNew} className="mx-auto flex h-12 w-full max-w-md items-center justify-center gap-2 rounded-xl bg-primary text-sm font-bold text-white transition active:scale-[0.98] md:max-w-2xl">
                     <Plus className="w-4 h-4" />Adicionar jornada

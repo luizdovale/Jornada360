@@ -3,6 +3,12 @@ import React from 'react';
 import ReactDOM from 'react-dom/client';
 import App from './App';
 import './index.css';
+import { Capacitor } from '@capacitor/core';
+
+// O app Android desenha atrás da barra de navegação (ver --safe-bottom em index.css).
+if (Capacitor.getPlatform() === 'android') {
+    document.documentElement.classList.add('android-app');
+}
 
 // Registra o Service Worker para funcionalidades PWA (offline)
 if ('serviceWorker' in navigator) {

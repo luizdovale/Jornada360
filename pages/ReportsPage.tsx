@@ -480,7 +480,7 @@ const ReportsPage: React.FC = () => {
 
             <div
                 className="fixed bottom-0 inset-x-0 z-40 bg-background/95 px-4 pt-3 backdrop-blur"
-                style={{ paddingBottom: 'calc(0.75rem + env(safe-area-inset-bottom))' }}
+                style={{ paddingBottom: 'calc(0.75rem + var(--safe-bottom))' }}
             >
                 <div className="mx-auto max-w-md space-y-2 md:max-w-2xl">
                     <button

@@ -340,7 +340,7 @@ const SubscriptionPageAsaas: React.FC = () => {
 
             <div
                 className="mx-auto flex max-w-md flex-col gap-4 px-4 pt-4"
-                style={{ paddingBottom: mainAction ? '7rem' : 'calc(2rem + env(safe-area-inset-bottom))' }}
+                style={{ paddingBottom: mainAction ? 'calc(7rem + var(--safe-bottom))' : 'calc(2rem + var(--safe-bottom))' }}
             >
                 <div className="rounded-xl bg-primary p-4 text-white">
                     <h2 className="mb-2 text-base font-bold">Jornada360 PRO</h2>
@@ -366,7 +366,7 @@ const SubscriptionPageAsaas: React.FC = () => {
             {mainAction && (
                 <div
                     className="fixed bottom-0 inset-x-0 z-40 bg-background/95 px-4 pt-3 backdrop-blur"
-                    style={{ paddingBottom: 'calc(0.75rem + env(safe-area-inset-bottom))' }}
+                    style={{ paddingBottom: 'calc(0.75rem + var(--safe-bottom))' }}
                 >
                     <button
                         type="button"

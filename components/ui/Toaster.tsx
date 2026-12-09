@@ -18,7 +18,7 @@ export function Toaster() {
     // fixo "Salvar" das telas de formulário e o indicador de início do iPhone.
     <div
         className="fixed left-1/2 -translate-x-1/2 z-[100] w-[90vw] sm:w-auto sm:min-w-[320px] max-w-sm pointer-events-none"
-        style={{ bottom: 'calc(env(safe-area-inset-bottom, 0px) + 5.5rem)' }}
+        style={{ bottom: 'calc(var(--safe-bottom) + 5.5rem)' }}
     >
         <div className="flex flex-col-reverse gap-2">
       {toasts.map(function ({ id, title, description, variant, ...props }) {

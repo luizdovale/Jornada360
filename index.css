@@ -2,12 +2,22 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Espaço ocupado pela barra inferior do sistema. No app Android o Capacitor informa
+   --safe-area-inset-bottom (Android 15+), porque o env() do WebView costuma vir zerado. */
+:root {
+    --safe-bottom: var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px));
+}
+/* Versões anteriores não informam nada: reserva a altura dos 3 botões de navegação. */
+:root.android-app {
+    --safe-bottom: var(--safe-area-inset-bottom, max(env(safe-area-inset-bottom, 0px), 48px));
+}
+
 @layer base {
   /* Desabilita o "pull-to-refresh" no Android para parecer mais nativo */
   body {
       overscroll-behavior-y: contain;
       padding-top: env(safe-area-inset-top);
-      padding-bottom: env(safe-area-inset-bottom);
+      padding-bottom: var(--safe-bottom);
       padding-left: env(safe-area-inset-left);
       padding-right: env(safe-area-inset-right);
   }
