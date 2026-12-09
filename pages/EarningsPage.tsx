@@ -15,6 +15,11 @@ const labelStyle = 'text-sm text-primary-dark';
 const pillStyle = 'h-8 rounded-lg bg-primary-light px-3 text-base font-medium text-primary-dark outline-none focus:ring-2 focus:ring-primary/30';
 const PERIODS_SHOWN = 12;
 
+// O pagamento é do mês fechado em que o ciclo das horas extras termina: 21/11 a 20/12 = Dezembro/2026.
+const payMonth = (period: AccountingPeriod) => {
+    const name = new Date(period.end + 'T00:00:00').toLocaleDateString('pt-BR', { month: 'long' });
+    return `${name[0].toUpperCase()}${name.slice(1)}/${period.end.slice(0, 4)}`;
+};
 const money = (value: number) => value.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 // "3.167,42" -> 3167.42
 const parseMoney = (text: string) => Number(text.replace(/[^\d,]/g, '').replace(',', '.')) || 0;
@@ -43,7 +48,7 @@ const Line: React.FC<{ label: string; detail?: string; value: number }> = ({ lab
     </div>
 );
 
-// Valores fora do cálculo das horas, como o motorista digitou, por ciclo.
+// Valores fora do cálculo das horas, como o motorista digitou, por mês de pagamento.
 type Extras = { gratification: string; bonus: string; perDiem: string; advance: string; others: string };
 const NO_EXTRAS: Extras = { gratification: '', bonus: '', perDiem: '', advance: '', others: '' };
 
@@ -187,11 +192,14 @@ const EarningsPage: React.FC = () => {
 
             <div className="mx-auto flex max-w-md flex-col gap-4 px-4 pt-4 pb-28 md:max-w-2xl">
                 <label className={`${rowStyle} rounded-xl bg-white shadow-soft`}>
-                    <span className={labelStyle}>Ciclo</span>
+                    <span className={labelStyle}>
+                        Mês do pagamento
+                        {period && <span className="block text-xs text-muted-foreground">Horas extras de {formatPeriodRange(period)}</span>}
+                    </span>
                     <span className="relative">
                         <select value={periodIndex} onChange={e => setPeriodIndex(Number(e.target.value))} className={`${pillStyle} appearance-none pr-8`}>
                             {periods.map((p, i) => (
-                                <option key={p.start} value={i}>{formatPeriodRange(p)}/{p.end.slice(0, 4)}</option>
+                                <option key={p.start} value={i}>{payMonth(p)}</option>
                             ))}
                         </select>
                         <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
@@ -201,7 +209,7 @@ const EarningsPage: React.FC = () => {
                 {estimate && pay.salary > 0 ? (
                     <>
                         <div className="rounded-xl bg-primary px-4 py-4 text-center text-white">
-                            <p className="text-xs text-primary-medium">{periodIndex === 0 ? 'Líquido estimado no ciclo, até agora' : 'Líquido estimado no ciclo'}</p>
+                            <p className="text-xs text-primary-medium">{periodIndex === 0 ? 'Líquido estimado do mês, até agora' : 'Líquido estimado do mês'}</p>
                             <p className="text-2xl font-bold">{money(gross - totalDeductions)}</p>
                             <p className="text-xs text-accent">bruto de {money(gross)}, com {money(estimate.extrasTotal)} em horas</p>
                         </div>
@@ -233,13 +241,13 @@ const EarningsPage: React.FC = () => {
                                 <TotalLine label="Total de descontos" value={totalDeductions} />
                             </div>
                             <p className="px-4 pt-1.5 text-xs text-muted-foreground">
-                                FGTS do ciclo: {money(taxes.fgts)}. A empresa deposita, não sai do seu salário.
+                                FGTS do mês: {money(taxes.fgts)}. A empresa deposita, não sai do seu salário.
                             </p>
                         </section>
                     </>
                 ) : (
                     <p className="rounded-xl bg-white px-4 py-6 text-center text-sm text-muted-foreground shadow-soft">
-                        Digite o seu salário base abaixo para ver quanto valem as horas deste ciclo.
+                        Digite o seu salário base abaixo para ver quanto você deve receber no mês.
                     </p>
                 )}
 
@@ -268,11 +276,11 @@ const EarningsPage: React.FC = () => {
                 </section>
 
                 <section>
-                    <h2 className="px-4 mb-1.5 text-xs font-medium text-muted-foreground">Valores deste ciclo</h2>
+                    <h2 className="px-4 mb-1.5 text-xs font-medium text-muted-foreground">Valores deste mês</h2>
                     <div className="bg-white rounded-xl shadow-soft divide-y divide-gray-100">
                         <MoneyField label="Gratificação" detail="Valor fixo, entra no INSS e no FGTS" value={extras.gratification} onChange={v => updateExtras({ gratification: v })} />
                         <MoneyField label="Prêmios" detail="Desempenho, só paga imposto de renda" value={extras.bonus} onChange={v => updateExtras({ bonus: v })} />
-                        <MoneyField label="Diárias" detail="Total do ciclo" value={extras.perDiem} onChange={v => updateExtras({ perDiem: v })} />
+                        <MoneyField label="Diárias" detail="Total do mês" value={extras.perDiem} onChange={v => updateExtras({ perDiem: v })} />
                         <MoneyField label="Adiantamento" detail="O que já recebeu antes" value={extras.advance} onChange={v => updateExtras({ advance: v })} />
                         <MoneyField label="Outros descontos" detail="Vale, plano, sindicato, faltas" value={extras.others} onChange={v => updateExtras({ others: v })} />
                     </div>
