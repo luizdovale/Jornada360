@@ -12,6 +12,15 @@
     --safe-bottom: var(--safe-area-inset-bottom, max(env(safe-area-inset-bottom, 0px), 48px));
 }
 
+/* Teclado aberto no app Android (ver lib/androidKeyboard.ts). */
+:root.keyboard-open body,
+:root.keyboard-open .keyboard-space {
+    padding-bottom: 50vh;
+}
+:root.keyboard-open :is(input, textarea) {
+    scroll-margin-top: 25vh;
+}
+
 @layer base {
   /* Desabilita o "pull-to-refresh" no Android para parecer mais nativo */
   body {

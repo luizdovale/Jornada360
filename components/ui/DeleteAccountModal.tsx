@@ -43,7 +43,7 @@ const DeleteAccountModal: React.FC<{ onClose: () => void }> = ({ onClose }) => {
 
     return (
         <div className="fixed inset-0 z-50 overflow-y-auto bg-black/60">
-            <div className="flex min-h-full items-center justify-center p-4">
+            <div className="keyboard-space flex min-h-full items-center justify-center p-4">
                 <div role="dialog" aria-modal="true" aria-labelledby="delete-account-title" className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-lg">
                     <h2 id="delete-account-title" className="text-lg font-bold text-primary-dark">Excluir minha conta</h2>
                     <p className="mt-2 text-sm text-muted-foreground">
