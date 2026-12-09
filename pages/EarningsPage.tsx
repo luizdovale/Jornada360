@@ -1,12 +1,14 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ChevronDown, Info } from 'lucide-react';
+import { ChevronDown, FileText, Info } from 'lucide-react';
 import ScreenHeader from '../components/layout/ScreenHeader';
+import PdfPreviewModal from '../components/ui/PdfPreviewModal';
 import { useAuth } from '../contexts/AuthContext';
 import { useJourneys } from '../contexts/JourneyContext';
 import { useToast } from '../hooks/useToast';
 import { supabase } from '../lib/supabaseClient';
 import { deductionsFor, DEFAULT_PAY_SETTINGS, estimatePay, PaySettings, TAX_YEAR } from '../lib/pay';
+import { buildPayPdf, PayPdfLine } from '../lib/payPdf';
 import { addDaysToDateString, formatMinutesToHours, formatPeriodRange, getJourneysInPeriod, getLocalDateString } from '../lib/utils';
 import { AccountingPeriod } from '../types';
 
@@ -38,16 +40,6 @@ const Toggle: React.FC<{ checked: boolean; label: string; onChange: (value: bool
     </button>
 );
 
-const Line: React.FC<{ label: string; detail?: string; value: number }> = ({ label, detail, value }) => (
-    <div className={rowStyle}>
-        <span className={labelStyle}>
-            {label}
-            {detail && <span className="block text-xs text-muted-foreground">{detail}</span>}
-        </span>
-        <span className="text-sm font-medium text-primary-dark whitespace-nowrap">{money(value)}</span>
-    </div>
-);
-
 // Valores fora do cálculo das horas, como o motorista digitou, por mês de pagamento.
 type Extras = { gratification: string; bonus: string; perDiem: string; advance: string; others: string };
 const NO_EXTRAS: Extras = { gratification: '', bonus: '', perDiem: '', advance: '', others: '' };
@@ -70,13 +62,6 @@ const MoneyField: React.FC<{ label: string; detail?: string; value: string; onCh
     </label>
 );
 
-const TotalLine: React.FC<{ label: string; value: number }> = ({ label, value }) => (
-    <div className={`${rowStyle} font-bold text-sm text-primary-dark`}>
-        <span>{label}</span>
-        <span className="whitespace-nowrap">{money(value)}</span>
-    </div>
-);
-
 const EarningsPage: React.FC = () => {
     const navigate = useNavigate();
     const { user } = useAuth();
@@ -88,6 +73,7 @@ const EarningsPage: React.FC = () => {
     const [periodIndex, setPeriodIndex] = useState(0);
     const [extrasByPeriod, setExtrasByPeriod] = useState<Record<string, Extras>>({});
     const [saving, setSaving] = useState(false);
+    const [pdfUrl, setPdfUrl] = useState('');
 
     useEffect(() => {
         if (!user) return;
@@ -148,6 +134,42 @@ const EarningsPage: React.FC = () => {
     const totalDeductions = taxes.inss + taxes.incomeTax + advance + others;
     const updateExtras = (values: Partial<Extras>) => {
         if (period) setExtrasByPeriod(current => ({ ...current, [period.start]: { ...(current[period.start] || NO_EXTRAS), ...values } }));
+    };
+
+    const openPdf = () => {
+        if (!estimate || !period) return;
+        // Linhas zeradas ficam de fora, como no holerite.
+        const lines: PayPdfLine[] = [
+            { label: 'Salário base', ref: '220h', earning: estimate.salary },
+            { label: 'Periculosidade', ref: '30%', earning: estimate.hazard },
+            { label: `Horas extras ${pay.overtime_rate}%`, ref: formatMinutesToHours(estimate.overtimeMinutes), earning: estimate.overtime },
+            { label: `Horas extras ${pay.holiday_rate}%`, ref: formatMinutesToHours(estimate.holidayMinutes), earning: estimate.holiday },
+            { label: 'Adicional noturno', ref: formatMinutesToHours(estimate.nightMinutes), earning: estimate.night },
+            { label: 'DSR sobre as horas', earning: estimate.dsr },
+            { label: 'Periculosidade sobre as horas', ref: '30%', earning: estimate.hazardOnExtras },
+            { label: 'Gratificação', earning: gratification },
+            { label: 'Prêmios', earning: bonus },
+            { label: 'Diárias', earning: perDiem },
+            { label: 'INSS', deduction: taxes.inss },
+            { label: 'Imposto de renda', deduction: taxes.incomeTax },
+            { label: 'Adiantamento', deduction: advance },
+            { label: 'Outros descontos', deduction: others },
+        ];
+        try {
+            setPdfUrl(buildPayPdf({
+                month: payMonth(period),
+                hoursPeriod: formatPeriodRange(period),
+                lines: lines.filter(line => line.earning || line.deduction),
+                gross,
+                deductions: totalDeductions,
+                salary: estimate.salary,
+                salaryBase,
+                fgts: taxes.fgts,
+            }));
+        } catch (error) {
+            console.error('Erro ao gerar o PDF da estimativa:', error);
+            toast({ title: 'Erro ao gerar o PDF', description: 'Verifique sua conexão e tente novamente.', variant: 'destructive' });
+        }
     };
 
     const update = (values: Partial<PaySettings>) => setPay(current => ({ ...current, ...values }));
@@ -211,39 +233,13 @@ const EarningsPage: React.FC = () => {
                         <div className="rounded-xl bg-primary px-4 py-4 text-center text-white">
                             <p className="text-xs text-primary-medium">{periodIndex === 0 ? 'Líquido estimado do mês, até agora' : 'Líquido estimado do mês'}</p>
                             <p className="text-2xl font-bold">{money(gross - totalDeductions)}</p>
-                            <p className="text-xs text-accent">bruto de {money(gross)}, com {money(estimate.extrasTotal)} em horas</p>
+                            <p className="text-xs text-accent">bruto de {money(gross)}, descontos de {money(totalDeductions)}</p>
                         </div>
 
-                        <section>
-                            <h2 className="px-4 mb-1.5 text-xs font-medium text-muted-foreground">Ganhos</h2>
-                            <div className="bg-white rounded-xl shadow-soft divide-y divide-gray-100">
-                                <Line label="Salário base" value={estimate.salary} />
-                                {pay.hazard_pay && <Line label="Periculosidade 30%" value={estimate.hazard} />}
-                                <Line label={`Extra ${pay.overtime_rate}%`} detail={formatMinutesToHours(estimate.overtimeMinutes)} value={estimate.overtime} />
-                                <Line label={`Extra ${pay.holiday_rate}%`} detail={formatMinutesToHours(estimate.holidayMinutes)} value={estimate.holiday} />
-                                {pay.night_premium && <Line label="Adicional noturno 20%" detail={formatMinutesToHours(estimate.nightMinutes)} value={estimate.night} />}
-                                <Line label="DSR sobre as horas" value={estimate.dsr} />
-                                {pay.hazard_pay && <Line label="Periculosidade sobre as horas" value={estimate.hazardOnExtras} />}
-                                {gratification > 0 && <Line label="Gratificação" value={gratification} />}
-                                {bonus > 0 && <Line label="Prêmios" value={bonus} />}
-                                {perDiem > 0 && <Line label="Diárias" value={perDiem} />}
-                                <TotalLine label="Total bruto" value={gross} />
-                            </div>
-                        </section>
-
-                        <section>
-                            <h2 className="px-4 mb-1.5 text-xs font-medium text-muted-foreground">Descontos</h2>
-                            <div className="bg-white rounded-xl shadow-soft divide-y divide-gray-100">
-                                <Line label="INSS" value={taxes.inss} />
-                                <Line label="Imposto de renda" detail={taxes.incomeTax ? undefined : 'Isento neste valor'} value={taxes.incomeTax} />
-                                {advance > 0 && <Line label="Adiantamento" value={advance} />}
-                                {others > 0 && <Line label="Outros descontos" value={others} />}
-                                <TotalLine label="Total de descontos" value={totalDeductions} />
-                            </div>
-                            <p className="px-4 pt-1.5 text-xs text-muted-foreground">
-                                FGTS do mês: {money(taxes.fgts)}. A empresa deposita, não sai do seu salário.
-                            </p>
-                        </section>
+                        <button type="button" onClick={openPdf} className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-white text-sm font-semibold text-primary-dark shadow-soft active:scale-[0.98]">
+                            <FileText className="h-4 w-4" />
+                            Ver detalhes em PDF
+                        </button>
                     </>
                 ) : (
                     <p className="rounded-xl bg-white px-4 py-6 text-center text-sm text-muted-foreground shadow-soft">
@@ -291,6 +287,13 @@ const EarningsPage: React.FC = () => {
                     Estimativa. INSS e imposto de renda pelas tabelas de {TAX_YEAR}, sem dependentes nem pensão alimentícia. Diárias não entram na base deles. Por causa da hora noturna reduzida, as horas daqui podem ser um pouco maiores que as das outras telas. Confira com o seu holerite.
                 </p>
             </div>
+
+            <PdfPreviewModal
+                isOpen={!!pdfUrl}
+                onClose={() => setPdfUrl('')}
+                pdfUrl={pdfUrl}
+                fileName={period ? `estimativa-${period.end.slice(0, 7)}.pdf` : 'estimativa.pdf'}
+            />
 
             <div className="fixed bottom-0 inset-x-0 z-40 bg-background/95 px-4 pt-3 backdrop-blur" style={{ paddingBottom: 'calc(0.75rem + var(--safe-bottom))' }}>
                 <button type="button" onClick={handleSave} disabled={saving} className="mx-auto block h-12 w-full max-w-md rounded-xl bg-primary text-sm font-bold text-white transition active:scale-[0.98] disabled:opacity-70 md:max-w-2xl">
