@@ -4,158 +4,187 @@
   </a>
 </p>
 
-[![Website](https://img.shields.io/badge/Acessar-Jornada360-0ea5e9?style=for-the-badge)](https://jornada360.vercel.app)
-[![Stack](https://img.shields.io/badge/React-18-61DAFB?style=for-the-badge)]()
-[![Stack](https://img.shields.io/badge/TypeScript-5-3178C6?style=for-the-badge)]()
-[![Stack](https://img.shields.io/badge/TailwindCSS-3-38bdf8?style=for-the-badge)]()
-[![Deploy](https://img.shields.io/badge/Vercel-Deploy-000000?style=for-the-badge)]()
+
+<h1 align="center">Jornada360</h1>
+
+<p align="center">
+  Controle de jornada para motoristas profissionais: horas trabalhadas, horas extras,<br />
+  adicional noturno, escala de folgas, quilometragem e relatórios em PDF.
+</p>
+
+<p align="center">
+  <a href="https://jornada360.valetechsolucoes.com.br"><img src="https://img.shields.io/badge/Acessar_o_app-Jornada360-1E263C?style=for-the-badge" alt="Acessar o app" /></a>
+</p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/React-19-1E263C?style=flat-square&logo=react&logoColor=white" alt="React 19" />
+  <img src="https://img.shields.io/badge/TypeScript-5.8-1E263C?style=flat-square&logo=typescript&logoColor=white" alt="TypeScript 5.8" />
+  <img src="https://img.shields.io/badge/Vite-6-1E263C?style=flat-square&logo=vite&logoColor=white" alt="Vite 6" />
+  <img src="https://img.shields.io/badge/Tailwind_CSS-3-1E263C?style=flat-square&logo=tailwindcss&logoColor=white" alt="Tailwind CSS 3" />
+  <img src="https://img.shields.io/badge/Supabase-Postgres-1E263C?style=flat-square&logo=supabase&logoColor=white" alt="Supabase" />
+  <img src="https://img.shields.io/badge/Capacitor-Android-1E263C?style=flat-square&logo=capacitor&logoColor=white" alt="Capacitor Android" />
+</p>
 
 ---
 
-## 📌 Visão Geral
+## Sumário
 
-O **Jornada360** é uma aplicação web moderna desenvolvida com **React + TypeScript + TailwindCSS**, criada para organizar, visualizar e acompanhar jornadas, atividades e conteúdos de forma simples, rápida e eficiente.
+- [Sobre](#sobre)
+- [Funcionalidades](#funcionalidades)
+- [Como as horas são calculadas](#como-as-horas-são-calculadas)
+- [Planos](#planos)
+- [Como instalar no celular](#como-instalar-no-celular)
+- [Tecnologia](#tecnologia)
+- [Desenvolvimento](#desenvolvimento)
+- [Publicação](#publicação)
+- [Autor](#autor)
 
-A proposta do projeto é entregar uma UI limpa, responsiva e otimizada, servindo como ferramenta funcional e como demonstração profissional das habilidades de desenvolvimento do autor.
+## Sobre
 
----
+O motorista registra o dia em poucos toques e o app faz as contas do ciclo de fechamento da empresa: quanto trabalhou, quanto fez de hora extra a 50% e a 100%, quanto foi noturno e quanto rodou. No fim do período, gera um PDF para conferir com a folha de ponto.
 
-## 🌐 Acesso ao Site
+## Funcionalidades
 
-👉 **Site oficial do projeto:**  
-https://jornada360.vercel.app/
+**Jornadas**
+- Tela inicial com o resumo do ciclo e a jornada de hoje (início, refeição e fim).
+- Registro de trabalho, plantão ou folga, com marcação de feriado e de folga trabalhada.
+- Refeição, descanso extra, entregas, KM inicial e final, número da viagem e observações.
+- O nome do número da viagem é configurável (RV, Shift etc.).
+- Rascunho salvo no aparelho enquanto o formulário não é enviado.
+- Histórico com ordenação por data, total de horas ou horas extras.
+- Aviso de jornadas que ficaram incompletas.
 
----
+**Escala e configurações**
+- Escalas 6x1, 5x2, 6x2, 4x2 e 12x36, com calendário de dias de trabalho e folga.
+- Jornada base, dia de fechamento do ciclo, nome da empresa e controle de KM.
+- Histórico de configurações: mudar de empresa ou de regra não recalcula os períodos anteriores.
 
-## 🧩 Funcionalidades Principais
+**Relatórios**
+- PDF de ponto e horas, pelo ciclo de fechamento.
+- PDF de KM rodado, pelo mês do calendário.
+- Prévia na tela, com opção de baixar ou compartilhar.
 
-- ✔️ Interface intuitiva e responsiva  
-- ✔️ Design moderno usando TailwindCSS  
-- ✔️ Estrutura modular com Components, Hooks, Pages e Context  
-- ✔️ Código limpo e fácil de manter  
-- ✔️ Deploy automático via Vercel  
-- ✔️ Performance otimizada utilizando Vite  
+**Conta**
+- Cadastro com e-mail e senha, recuperação de senha e foto de perfil.
+- Exclusão da própria conta pelo app, com cancelamento da assinatura e remoção dos dados.
 
----
+**Administração**
+- Painel restrito ao administrador, para acompanhar usuários, planos e a integração de pagamentos.
 
-## 🛠️ Tecnologias Utilizadas
+## Como as horas são calculadas
 
-- **React 18**
-- **TypeScript**
-- **Vite**
-- **TailwindCSS**
-- **Context API / Hooks**
-- **ESLint + TypeScript**
-- **Hosted on Vercel**
+| Situação | Regra aplicada |
+|---|---|
+| Tempo trabalhado | Do início ao fim, menos refeição e descanso extra. Jornadas que passam da meia-noite são aceitas. |
+| Dia comum | O que passa da jornada base é hora extra a **50%**. |
+| Feriado ou folga trabalhada | Todo o tempo trabalhado é hora extra a **100%**. |
+| Plantão (sem feriado nem folga trabalhada) | Não gera hora extra. |
+| Adicional noturno | Das 22h às 5h, descontada a refeição nesse intervalo, com a hora noturna reduzida (52min30s). |
 
----
+> Os valores servem para acompanhamento e conferência. Acordos e convenções coletivas podem prever regras diferentes.
 
-## 📁 Estrutura do Projeto
+## Planos
+
+| | Gratuito | PRO |
+|---|---|---|
+| Registro de jornadas e resumo do ciclo | Incluído | Incluído |
+| Relatório em PDF | 1 por mês | Ilimitado |
+| Calendário completo de escala | 1 visualização por mês | Ilimitado |
+| Preço | R$ 0 | R$ 9,90 por mês ou R$ 99,90 por ano |
+
+O PRO é pago por Pix ou cartão, pelo [Asaas](https://www.asaas.com). Ao cancelar, o acesso continua até o fim do período já pago.
+
+## Como instalar no celular
+
+**iPhone:** abra [jornada360.valetechsolucoes.com.br](https://jornada360.valetechsolucoes.com.br) no Safari, toque em **Compartilhar** e em **Adicionar à Tela de Início**.
+
+**Android:** use o aplicativo Android ou abra o endereço no Chrome e toque em **Instalar app**.
+
+O app precisa de internet para salvar os registros.
+
+## Tecnologia
+
+| Camada | Ferramentas |
+|---|---|
+| Interface | React 19, TypeScript, Vite, Tailwind CSS, React Router, Lucide |
+| Dados e login | Supabase (Postgres, Auth, Storage e Edge Functions) |
+| Pagamentos | Asaas, com suporte a assinaturas antigas do Mercado Pago |
+| Mobile | PWA e app Android com Capacitor 8 |
+| Hospedagem | Vercel |
+
+### Estrutura
 
 ```
-
-jornada360/
-├── components/
-├── contexts/
-├── hooks/
-├── pages/
-├── public/
-├── styles/
+Jornada360/
+├── App.tsx, index.tsx     # rotas e inicialização
+├── pages/                 # telas
+├── components/            # layout, peças de interface e painel de administração
+├── contexts/              # autenticação e jornadas
+├── hooks/                 # hooks compartilhados
+├── lib/                   # cálculos, cliente Supabase e ajustes do Android
+├── types.ts               # tipos do domínio
+├── public/                # manifest, ícones e service worker
 ├── supabase/
-├── App.tsx
-├── main.tsx
-├── index.html
-├── package.json
-├── vite.config.ts
-└── tsconfig.json
-
-````
-
----
-
-## 🚀 Como Rodar o Projeto Localmente
-
-### 1️⃣ Clone o repositório
-
-```bash
-git clone https://github.com/luizdovale/jornada360.git
-````
-
-### 2️⃣ Acesse a pasta
-
-```bash
-cd jornada360
+│   ├── functions/         # Edge Functions
+│   └── migrations/        # alterações do banco
+└── android/               # projeto nativo
 ```
 
-### 3️⃣ Instale as dependências
+### Edge Functions
+
+| Função | O que faz |
+|---|---|
+| `asaas-subscription` | Cria, sincroniza e cancela assinaturas |
+| `asaas-webhook` | Recebe os avisos de pagamento do Asaas |
+| `delete-account` | Cancela as cobranças e exclui a conta |
+| `mp-create-pix-payment`, `mp-create-subscription`, `mp-sync-subscription`, `mp-webhook` | Fluxo do Mercado Pago |
+
+## Desenvolvimento
+
+Requer [Node.js](https://nodejs.org) 22 ou mais recente.
+
+```bash
+git clone https://github.com/luizdovale/Jornada360.git
+```
+
+```bash
+cd Jornada360
+```
 
 ```bash
 npm install
 ```
 
-### 4️⃣ Configure variáveis de ambiente (se existirem)
-
-Crie um arquivo `.env` ou `.env.local`:
-
-```
-VITE_API_KEY=sua_key_aqui
-```
-
-### 5️⃣ Inicie o servidor de desenvolvimento
-
 ```bash
 npm run dev
 ```
 
-Acesse o app em:
-👉 **[http://localhost:5173](http://localhost:5173)**
+O app abre em `http://localhost:3000`.
 
----
+| Comando | O que faz |
+|---|---|
+| `npm run dev` | Servidor de desenvolvimento |
+| `npm run build` | Gera a versão de produção em `dist/` |
+| `npm run preview` | Serve a versão gerada |
 
-## 🌐 Deploy / Produção
+> **Atenção:** o endereço e a chave pública do Supabase estão em `lib/supabaseClient.ts`, então o ambiente local usa o **banco de produção**. Para testar à vontade, aponte para um projeto Supabase próprio.
 
-A versão de produção está disponível em:
-👉 **[https://jornada360.valetechsolucoes.com.br/)**
+As pastas `supabase/migrations` guardam as alterações feitas sobre um banco já existente. Elas não recriam o banco do zero.
 
-Deploy automatizado via integração GitHub → Vercel.
+As chaves secretas das Edge Functions ficam apenas no painel do Supabase: `ASAAS_API_KEY`, `MP_ACCESS_TOKEN`, `MP_WEBHOOK_SECRET` e, opcionalmente, `ASAAS_BASE_URL`, `ASAAS_WEBHOOK_TOKEN` e `SITE_URL`.
 
----
+## Publicação
 
-## 🎯 Objetivo do Projeto
+- **Site:** cada envio para a branch `main` é publicado automaticamente pela Vercel.
+- **Edge Functions e banco:** são publicados separadamente, no Supabase. O envio ao GitHub não os atualiza.
+- **Android:** o app carrega o site publicado, então mudanças de tela chegam sem nova versão. Só mudanças na parte nativa (`android/` ou `capacitor.config.ts`) exigem gerar e enviar um novo pacote.
 
-O Jornada360 foi criado com o intuito de:
+## Autor
 
-* Organizar e acompanhar jornadas e objetivos
-* Criar uma experiência visual leve e moderna
-* Demonstrar domínio de **React + TS + Tailwind**
-* Servir como base para futuros recursos e integrações
-* Compor o portfólio profissional **luizdovaletech**
+Desenvolvido por **Luiz Fernando** ([ValeTech Soluções](https://valetechsolucoes.com.br)).
 
----
+Contato: [luizdovaletech@gmail.com](mailto:luizdovaletech@gmail.com)
 
-## 🤝 Contribuições
+## Licença
 
-Contribuições são bem-vindas!
-Para contribuir:
-
-1. Realize um fork
-2. Crie uma branch: `feature/nova-feature`
-3. Faça suas alterações
-4. Envie um Pull Request
-
----
-
-## 👨‍💻 Desenvolvido por
-
-**luizdovaletech**
-📧 *[luizdovaletech@gmail.com](mailto:luizdovaletech@gmail.com)*
-
----
-## 👨‍💻 Site do Desenvolvedor
-
-Luiz Fernando  
-🌐 https://valetechsolucoes.com.br
-## 📝 Licença
----
-
-Este projeto está licenciado sob **MIT License**.
+Este projeto está licenciado sob a **MIT License**.
