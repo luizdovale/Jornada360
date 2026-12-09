@@ -1,4 +1,4 @@
-// Exclusão da própria conta: cancela as cobranças recorrentes e só então apaga o usuário.
+// Exclusão de conta (a própria ou, pelo Painel DEV, a de outro usuário): cancela as cobranças recorrentes e só então apaga o usuário.
 // Se algum cancelamento falhar, nada é apagado (senão a cobrança continuaria sem dono).
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient, type SupabaseClient } from "jsr:@supabase/supabase-js@2";
@@ -99,18 +99,30 @@ Deno.serve(async (req: Request) => {
     });
     const { data: userData, error: userError } = await authedClient.auth.getUser();
     if (userError || !userData?.user) return json({ error: "Not authenticated" }, 401);
-    // A conta apagada é sempre a de quem está logado; nunca um id vindo do pedido.
-    const userId = userData.user.id;
+    const callerId = userData.user.id;
 
     const body = await req.json().catch(() => ({}));
     if (body.confirm !== "EXCLUIR") return json({ error: "Confirmação inválida." }, 400);
 
     const admin = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
 
-    const { data: profile, error: profileError } = await admin
-      .from("profiles").select("role").eq("id", userId).maybeSingle();
-    if (profileError) throw profileError;
-    if (profile?.role === "admin") {
+    const roleOf = async (id: string) => {
+      const { data, error } = await admin.from("profiles").select("role").eq("id", id).maybeSingle();
+      if (error) throw error;
+      return data?.role;
+    };
+
+    // Sem target_id, apaga a conta de quem está logado. Com target_id, só um administrador.
+    let userId = callerId;
+    if (body.target_id !== undefined) {
+      if ((await roleOf(callerId)) !== "admin") return json({ error: "Acesso restrito." }, 403);
+      if (typeof body.target_id !== "string" || !body.target_id || body.target_id === callerId) {
+        return json({ error: "Usuário inválido." }, 400);
+      }
+      userId = body.target_id;
+    }
+
+    if ((await roleOf(userId)) === "admin") {
       return json({ error: "A conta de administrador não pode ser excluída pelo app." }, 403);
     }
 
@@ -126,7 +138,7 @@ Deno.serve(async (req: Request) => {
         (await cancelAsaas(sub.asaas_customer_id, sub.asaas_subscription_id)) &&
         (await cancelMercadoPago(sub.mp_preapproval_id));
       if (!canceled) {
-        return json({ error: "Não foi possível cancelar sua assinatura, então a conta não foi excluída. Tente novamente." }, 502);
+        return json({ error: "Não foi possível cancelar a assinatura, então a conta não foi excluída. Tente novamente." }, 502);
       }
       // Se a exclusão falhar logo abaixo, o app já mostra a assinatura como cancelada.
       if ((sub.asaas_subscription_id || sub.mp_preapproval_id) && !sub.canceled_at) {
