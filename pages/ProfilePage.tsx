@@ -4,6 +4,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { useToast } from '../hooks/useToast';
 import { supabase } from '../lib/supabaseClient';
 import ScreenHeader from '../components/layout/ScreenHeader';
+import DeleteAccountModal from '../components/ui/DeleteAccountModal';
 import { ChevronDown, Eye, EyeOff } from 'lucide-react';
 
 // Linha de uma lista agrupada, no mesmo padrão das telas de jornada e configurações.
@@ -38,7 +39,7 @@ const PasswordRow: React.FC<{ id: string; label: string; placeholder: string; va
 };
 
 const ProfilePage: React.FC = () => {
-    const { user, updateUserMetadata } = useAuth();
+    const { user, updateUserMetadata, isAdmin, adminLoading } = useAuth();
     const { toast } = useToast();
     const navigate = useNavigate();
 
@@ -47,6 +48,7 @@ const ProfilePage: React.FC = () => {
     const [password, setPassword] = useState('');
     const [confirmPassword, setConfirmPassword] = useState('');
     const [loading, setLoading] = useState(false);
+    const [showDeleteAccount, setShowDeleteAccount] = useState(false);
 
     const initials = nome.trim().split(/\s+/).filter(Boolean)
         .filter((_, i, words) => i === 0 || i === words.length - 1)
@@ -153,7 +155,16 @@ const ProfilePage: React.FC = () => {
                         </>
                     )}
                 </div>
+
+                {/* A conta de administrador não é excluída pelo app. */}
+                {!adminLoading && !isAdmin && (
+                    <button type="button" onClick={() => setShowDeleteAccount(true)} className="self-center px-4 py-2 text-xs text-muted-foreground underline">
+                        Excluir minha conta
+                    </button>
+                )}
             </form>
+
+            {showDeleteAccount && <DeleteAccountModal onClose={() => setShowDeleteAccount(false)} />}
 
             <div
                 className="fixed bottom-0 inset-x-0 z-40 bg-background/95 px-4 pt-3 backdrop-blur"
