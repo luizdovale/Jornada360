@@ -6,7 +6,8 @@
    barra de status do celular e clareia para baixo. */
 .bg-navy-gradient {
     background-color: #1E263C;
-    background-image: linear-gradient(180deg, #1E263C 0%, #1E263C 12%, #3A4C76 100%);
+    /* A cor começa a mudar bem devagar, para não aparecer um degrau sob a barra de status. */
+    background-image: linear-gradient(180deg, #1E263C 0%, #1F273E 15%, #222C45 35%, #293452 58%, #313F63 80%, #3A4C76 100%);
 }
 
 /* Espaço ocupado pela barra inferior do sistema. No app Android o Capacitor informa
