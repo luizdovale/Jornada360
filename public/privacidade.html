@@ -2,25 +2,58 @@
 <html lang="pt-BR">
 <head>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <title>Política de Privacidade · Jornada360</title>
+    <meta name="theme-color" content="#2E3B60">
+    <link rel="icon" href="/assets/logo.png">
     <style>
-        body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #F5F7FA; color: #1E263C; line-height: 1.6; }
-        main { max-width: 640px; margin: 0 auto; padding: 32px 20px 48px; }
-        h1 { font-size: 22px; margin: 0 0 4px; }
-        h2 { font-size: 16px; margin: 28px 0 6px; }
+        * { box-sizing: border-box; }
+        html { scroll-behavior: smooth; }
+        body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #F5F7FA; color: #1E263C; line-height: 1.65; -webkit-text-size-adjust: 100%; }
+        header { background: linear-gradient(180deg, #2E3B60 0%, #4C6294 100%); color: #fff; text-align: center; padding: calc(32px + env(safe-area-inset-top)) 20px 64px; }
+        header img { width: 84px; height: 84px; object-fit: contain; }
+        header .marca { margin: 8px 0 18px; font-size: 20px; font-weight: 700; }
+        h1 { font-size: 26px; line-height: 1.25; margin: 0 0 8px; }
+        .data { margin: 0; font-size: 13px; opacity: .8; }
+        main { max-width: 680px; margin: -36px auto 0; padding: 0 16px 24px; }
+        .intro, section { background: #fff; border-radius: 16px; box-shadow: 0 4px 20px rgba(30, 38, 60, .07); padding: 20px; margin-bottom: 14px; }
+        .intro p { margin: 0; }
+        nav { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+        nav a { font-size: 13px; text-decoration: none; background: #EEF1F7; border-radius: 999px; padding: 6px 12px; }
+        section { scroll-margin-top: 12px; }
+        h2 { font-size: 17px; margin: 0 0 10px; }
         p, li { font-size: 15px; }
-        .data { color: #6B7280; font-size: 13px; }
-        a { color: #2E3B60; }
+        section p { margin: 0; }
+        ul { margin: 0; padding-left: 20px; }
+        li { margin-bottom: 6px; }
+        li:last-child { margin-bottom: 0; }
+        li::marker { color: #4C6294; }
+        a { color: #2E3B60; font-weight: 600; }
+        footer { text-align: center; color: #6B7280; font-size: 13px; padding: 8px 20px calc(32px + env(safe-area-inset-bottom)); }
     </style>
 </head>
 <body>
-<main>
-    <h1>Política de Privacidade do Jornada360</h1>
+<header>
+    <img src="/assets/icone_branco.png" alt="">
+    <p class="marca">Jornada360</p>
+    <h1>Política de Privacidade</h1>
     <p class="data">Atualizada em 10 de dezembro de 2026</p>
-    <p>O Jornada360 é um aplicativo para motoristas registrarem a jornada de trabalho. Esta página explica quais dados ele guarda e para quê.</p>
+</header>
+<main>
+    <div class="intro">
+        <p>O Jornada360 é um aplicativo para motoristas registrarem a jornada de trabalho. Esta página explica quais dados ele guarda e para quê.</p>
+        <nav aria-label="Nesta página">
+        <a href="#dados">Dados que guardamos</a>
+        <a href="#google">Entrar com Google</a>
+        <a href="#uso">Para que usamos</a>
+        <a href="#servicos">Serviços que participam</a>
+        <a href="#direitos">Seus direitos</a>
+        <a href="#contato">Contato</a>
+        </nav>
+    </div>
 
-    <h2>Dados que guardamos</h2>
+    <section id="dados">
+        <h2>Dados que guardamos</h2>
     <ul>
         <li>Nome, e-mail, senha (armazenada de forma cifrada) e foto, se você enviar uma.</li>
         <li>Suas jornadas, quilometragem, configurações de trabalho e nome da empresa.</li>
@@ -28,26 +61,38 @@
         <li>Situação da sua assinatura e o histórico de cobranças.</li>
         <li>A data do último acesso.</li>
     </ul>
+    </section>
 
-    <h2>Entrar com Google</h2>
+    <section id="google">
+        <h2>Entrar com Google</h2>
     <p>Se você usar o login com Google, recebemos apenas o seu nome, e-mail e foto de perfil, usados para criar ou abrir a sua conta. Não temos acesso à sua senha do Google, aos seus e-mails, contatos ou arquivos.</p>
+    </section>
 
-    <h2>Para que usamos</h2>
+    <section id="uso">
+        <h2>Para que usamos</h2>
     <p>Para o aplicativo funcionar: calcular horas, gerar relatórios, estimar ganhos, administrar a assinatura e dar suporte. A equipe do Jornada360 pode consultar a sua conta quando necessário para o suporte. Não vendemos seus dados nem os usamos para publicidade.</p>
+    </section>
 
-    <h2>Serviços que participam</h2>
+    <section id="servicos">
+        <h2>Serviços que participam</h2>
     <ul>
         <li>Supabase: banco de dados e login.</li>
         <li>Vercel: hospedagem do aplicativo.</li>
         <li>Asaas e Mercado Pago: cobrança da assinatura. O CPF informado na assinatura é enviado a eles para emitir a cobrança.</li>
         <li>Google: login, quando você escolher essa opção.</li>
     </ul>
+    </section>
 
-    <h2>Seus direitos</h2>
+    <section id="direitos">
+        <h2>Seus direitos</h2>
     <p>Você pode corrigir seus dados no aplicativo e excluir a conta em <strong>Configurações → Minha conta → Excluir minha conta</strong>. A exclusão apaga suas jornadas, configurações, foto e dados de acesso. Registros de cobrança podem ser mantidos pelos serviços de pagamento pelo prazo exigido por lei.</p>
+    </section>
 
-    <h2>Contato</h2>
+    <section id="contato">
+        <h2>Contato</h2>
     <p>Dúvidas e pedidos sobre seus dados: <a href="https://www.valetechsolucoes.com.br">valetechsolucoes.com.br</a>.</p>
+    </section>
 </main>
+<footer><a href="/">Voltar para o app</a></footer>
 </body>
 </html>
