@@ -1,12 +1,11 @@
 import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { useAuth } from '../contexts/AuthContext';
-import { useToast } from '../hooks/useToast';
-import { supabase } from '../lib/supabaseClient';
-import ScreenHeader from '../components/layout/ScreenHeader';
-import DeleteAccountModal from '../components/ui/DeleteAccountModal';
+import { useAuth } from '../../contexts/AuthContext';
+import { useToast } from '../../hooks/useToast';
+import { supabase } from '../../lib/supabaseClient';
+import DeleteAccountModal from '../ui/DeleteAccountModal';
 import { ChevronDown, Eye, EyeOff } from 'lucide-react';
 
+// Aba "Minha conta" da tela de Configurações: nome, senha e exclusão da conta.
 // Linha de uma lista agrupada, no mesmo padrão das telas de jornada e configurações.
 const rowStyle = 'flex items-center justify-between gap-3 min-h-[48px] px-4';
 const labelStyle = 'text-sm text-primary-dark whitespace-nowrap';
@@ -38,10 +37,9 @@ const PasswordRow: React.FC<{ id: string; label: string; placeholder: string; va
     );
 };
 
-const ProfilePage: React.FC = () => {
+const AccountSettings: React.FC = () => {
     const { user, updateUserMetadata, isAdmin, adminLoading } = useAuth();
     const { toast } = useToast();
-    const navigate = useNavigate();
 
     const [nome, setNome] = useState<string>(user?.user_metadata?.nome || '');
     const [showPasswordFields, setShowPasswordFields] = useState(false);
@@ -49,11 +47,6 @@ const ProfilePage: React.FC = () => {
     const [confirmPassword, setConfirmPassword] = useState('');
     const [loading, setLoading] = useState(false);
     const [showDeleteAccount, setShowDeleteAccount] = useState(false);
-
-    const initials = nome.trim().split(/\s+/).filter(Boolean)
-        .filter((_, i, words) => i === 0 || i === words.length - 1)
-        .map(word => word[0].toUpperCase())
-        .join('') || (user?.email?.[0] || '?').toUpperCase();
 
     const togglePasswordFields = () => {
         // Ao recolher, descarta o que foi digitado: nada escondido é salvo.
@@ -120,30 +113,22 @@ const ProfilePage: React.FC = () => {
     };
 
     return (
-        <div className="min-h-screen bg-background text-foreground font-sans">
-            <ScreenHeader title="Meu Perfil" onBack={() => navigate('/')} />
-
-            <form id="profile-form" onSubmit={handleSubmit} className="mx-auto flex max-w-md flex-col gap-4 px-4 pt-5 pb-28 md:max-w-2xl">
-                <div aria-hidden="true" className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-primary text-xl font-semibold text-white">
-                    {initials}
-                </div>
-
+        <>
+            <form id="profile-form" onSubmit={handleSubmit} className="flex flex-col gap-4">
                 <section>
                     <h2 className="px-4 mb-1.5 text-xs font-medium text-muted-foreground">Seus dados</h2>
-                    <div className="bg-white rounded-xl shadow-soft divide-y divide-gray-100">
+                    <div className="bg-white rounded-xl shadow-soft">
                         <label className={rowStyle}>
                             <span className={labelStyle}>Nome</span>
                             <input type="text" autoComplete="name" placeholder="Seu nome" value={nome} onChange={e => setNome(e.target.value)} className={inputStyle} />
                         </label>
-                        <div className={rowStyle}>
-                            <span className={labelStyle}>E-mail</span>
-                            <span className="min-w-0 truncate text-sm text-gray-400">{user?.email}</span>
-                        </div>
                     </div>
                     <p className="px-4 mt-1.5 text-xs text-muted-foreground">O e-mail não pode ser alterado.</p>
                 </section>
 
-                <div className="bg-white rounded-xl shadow-soft divide-y divide-gray-100">
+                <section>
+                    <h2 className="px-4 mb-1.5 text-xs font-medium text-muted-foreground">Segurança</h2>
+                    <div className="bg-white rounded-xl shadow-soft divide-y divide-gray-100">
                     <button type="button" onClick={togglePasswordFields} aria-expanded={showPasswordFields} className={`${rowStyle} w-full`}>
                         <span className={labelStyle}>Alterar senha</span>
                         <ChevronDown className={`w-4 h-4 text-gray-400 transition-transform ${showPasswordFields ? 'rotate-180' : ''}`} />
@@ -154,7 +139,8 @@ const ProfilePage: React.FC = () => {
                             <PasswordRow id="confirmPassword" label="Confirmar" placeholder="Repita a senha" value={confirmPassword} onChange={setConfirmPassword} />
                         </>
                     )}
-                </div>
+                    </div>
+                </section>
 
                 {/* A conta de administrador não é excluída pelo app. */}
                 {!adminLoading && !isAdmin && (
@@ -174,8 +160,8 @@ const ProfilePage: React.FC = () => {
                     {loading ? 'Salvando...' : 'Salvar'}
                 </button>
             </div>
-        </div>
+        </>
     );
 };
 
-export default ProfilePage;
+export default AccountSettings;

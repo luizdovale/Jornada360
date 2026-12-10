@@ -1,7 +1,7 @@
 
 import React, { useEffect, useLayoutEffect, useState, useRef } from 'react';
 // @ts-ignore
-import { HashRouter, Routes, Route, useNavigate, useLocation } from 'react-router-dom';
+import { HashRouter, Routes, Route, Navigate, useNavigate, useLocation } from 'react-router-dom';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { JourneyProvider, useJourneys } from './contexts/JourneyContext';
 import { supabase } from './lib/supabaseClient';
@@ -22,7 +22,6 @@ import ReportsPage from './pages/ReportsPage';
 import OnboardingPage from './pages/OnboardingPage';
 import ForgotPasswordPage from './pages/ForgotPasswordPage';
 import UpdatePasswordPage from './pages/UpdatePasswordPage';
-import ProfilePage from './pages/ProfilePage';
 import CalendarPage from './pages/CalendarPage';
 import EarningsPage from './pages/EarningsPage';
 import NotFoundPage from './pages/NotFoundPage';
@@ -185,7 +184,7 @@ const AppContent: React.FC = () => {
             <Route path="/journeys/edit/:id" element={<ProtectedRoute><JourneyFormPage /></ProtectedRoute>} />
             <Route path="/settings" element={<ProtectedRoute><SettingsPage /></ProtectedRoute>} />
             <Route path="/reports" element={<ProtectedRoute><ReportsPage /></ProtectedRoute>} />
-            <Route path="/profile" element={<ProtectedRoute><ProfilePage /></ProtectedRoute>} />
+            <Route path="/profile" element={<Navigate to="/settings?aba=conta" replace />} />
             <Route path="/earnings" element={<ProtectedRoute><EarningsPage /></ProtectedRoute>} />
             <Route path="/calendar" element={<ProtectedRoute><CalendarPage /></ProtectedRoute>} />
             <Route path="/onboarding" element={<ProtectedRoute><OnboardingPage /></ProtectedRoute>} />

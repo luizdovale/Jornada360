@@ -1,9 +1,11 @@
 
 import React, { useState, useEffect, useMemo } from 'react';
 // @ts-ignore
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useJourneys } from '../contexts/JourneyContext';
 import { useToast } from '../hooks/useToast';
+import { useAuth } from '../contexts/AuthContext';
+import AccountSettings from '../components/settings/AccountSettings';
 import { Settings, SettingsVersion } from '../types';
 import { getLocalDateString, formatMinutesToHours, getTripLabel, DEFAULT_TRIP_LABEL, SETTINGS_BASELINE_DATE } from '../lib/utils';
 import ConfirmationModal from '../components/ui/ConfirmationModal';
@@ -48,8 +50,35 @@ const Group: React.FC<{ title?: string; hint?: string; children: React.ReactNode
     </section>
 );
 
+const TABS = [{ key: 'jornada', label: 'Jornada' }, { key: 'conta', label: 'Minha conta' }] as const;
+
+// Quem está usando o app, no topo das duas abas.
+const ProfileCard: React.FC = () => {
+    const { user } = useAuth();
+    const name: string = user?.user_metadata?.nome?.trim() || '';
+    const photo: string | undefined = user?.user_metadata?.avatar_url;
+    const initials = name.split(/\s+/).filter(Boolean)
+        .filter((_, i, words) => i === 0 || i === words.length - 1)
+        .map(word => word[0].toUpperCase())
+        .join('') || (user?.email?.[0] || '?').toUpperCase();
+
+    return (
+        <div className="flex items-center gap-3 rounded-xl bg-white px-4 py-3 shadow-soft">
+            <div aria-hidden="true" className="flex h-12 w-12 flex-shrink-0 items-center justify-center overflow-hidden rounded-full bg-primary text-base font-semibold text-white">
+                {photo ? <img src={photo} alt="" className="h-full w-full object-cover" /> : initials}
+            </div>
+            <div className="min-w-0">
+                <p className="truncate text-base font-semibold text-primary-dark">{name || 'Sem nome'}</p>
+                <p className="truncate text-sm text-gray-400">{user?.email}</p>
+            </div>
+        </div>
+    );
+};
+
 const SettingsPage: React.FC = () => {
     const navigate = useNavigate();
+    const [searchParams, setSearchParams] = useSearchParams();
+    const tab = searchParams.get('aba') === 'conta' ? 'conta' : 'jornada';
     const { settings, settingsVersions, saveSettings, deleteSettingsVersion, loading: contextLoading } = useJourneys();
     const { toast } = useToast();
     const [formData, setFormData] = useState<FormData>({
@@ -136,15 +165,6 @@ const SettingsPage: React.FC = () => {
         setVersionToDelete(null);
     };
 
-    if (contextLoading && !settings) {
-        return (
-            <div className="min-h-screen bg-background text-foreground font-sans">
-                <ScreenHeader title="Configurações" onBack={() => navigate('/')} />
-                <p className="p-6 text-center text-sm">Carregando configurações...</p>
-            </div>
-        );
-    }
-
     const today = getLocalDateString();
     const history = [...settingsVersions].reverse();
     const selectStyle = `${pillStyle} appearance-none pl-3 pr-8`;
@@ -167,6 +187,33 @@ const SettingsPage: React.FC = () => {
             <ScreenHeader title="Configurações" onBack={() => navigate('/')} />
 
             <div className="mx-auto flex max-w-md flex-col gap-4 px-4 pt-4 pb-28 md:max-w-2xl">
+                <ProfileCard />
+
+                <div role="tablist" aria-label="Seções das configurações" className="grid grid-cols-2 gap-1 rounded-xl bg-primary-light p-1">
+                    {TABS.map(t => (
+                        <button
+                            key={t.key}
+                            type="button"
+                            role="tab"
+                            aria-selected={tab === t.key}
+                            // replace: o botão voltar sai da tela, sem passar pelas abas.
+                            onClick={() => setSearchParams(t.key === 'conta' ? { aba: 'conta' } : {}, { replace: true })}
+                            className={`h-9 rounded-lg text-sm font-semibold transition ${tab === t.key ? 'bg-white text-primary-dark shadow-soft' : 'text-primary-dark/60'}`}
+                        >
+                            {t.label}
+                        </button>
+                    ))}
+                </div>
+
+                {/* As duas abas ficam montadas: trocar de aba não apaga o que foi digitado. */}
+                <div role="tabpanel" hidden={tab !== 'conta'}>
+                    <AccountSettings />
+                </div>
+
+                <div role="tabpanel" hidden={tab !== 'jornada'} className={tab === 'jornada' ? 'flex flex-col gap-4' : undefined}>
+                {contextLoading && !settings ? (
+                    <p className="p-6 text-center text-sm">Carregando configurações...</p>
+                ) : (<>
                 <form id="settings-form" onSubmit={handleSubmit} className="flex flex-col gap-4">
                     <Group title="Empresa" hint="O nome aparece no cabeçalho dos relatórios. O registro de viagem aparece nas jornadas e nos relatórios.">
                         <label className={rowStyle}>
@@ -298,7 +345,6 @@ const SettingsPage: React.FC = () => {
                         })}
                     </Group>
                 )}
-            </div>
 
             <div
                 className="fixed bottom-0 inset-x-0 z-40 bg-background/95 px-4 pt-3 backdrop-blur"
@@ -307,6 +353,9 @@ const SettingsPage: React.FC = () => {
                 <button type="submit" form="settings-form" disabled={loading} className="mx-auto block h-12 w-full max-w-md rounded-xl bg-primary text-sm font-bold text-white transition active:scale-[0.98] disabled:opacity-70 md:max-w-2xl">
                     {loading ? 'Salvando...' : 'Salvar'}
                 </button>
+            </div>
+                </>)}
+                </div>
             </div>
         </div>
     );
