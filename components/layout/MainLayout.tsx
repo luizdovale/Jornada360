@@ -8,7 +8,7 @@ const MainLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
     const [isSidebarOpen, setIsSidebarOpen] = useState(false);
 
     return (
-        <div className="min-h-screen bg-primary text-foreground font-sans">
+        <div className="min-h-screen bg-[#1E263C] text-foreground font-sans">
             {/* Com a barra de status sólida, o iPhone tira a cor dela do elemento fixo no topo.
                 Sem esta faixa mínima, a tela inicial fica com a barra branca. */}
             <StatusBarTint minHeight={12} />
