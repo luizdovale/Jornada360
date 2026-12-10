@@ -1,18 +1,53 @@
 import { Capacitor } from '@capacitor/core';
+import { GoogleSignIn } from '@capawesome/capacitor-google-sign-in';
 import type { User } from '@supabase/supabase-js';
 import { supabase } from './supabaseClient';
 import { GOOGLE_LOGIN } from './featureFlags';
 
-// O Google não permite este login dentro do WebView, que é como o app Android roda.
-export const googleLoginAvailable = GOOGLE_LOGIN && !Capacitor.isNativePlatform();
+// Identificador público da credencial "Web" no Google (a mesma cadastrada no Supabase).
+const WEB_CLIENT_ID = '5495842216-5ej2orl9fcvfved332pudeqtadb4ofan.apps.googleusercontent.com';
+
+// O Google não permite o login pelo navegador dentro do WebView, que é como o app Android
+// roda: lá vale o login nativo, que só existe nas versões do app que trazem o plugin.
+const native = Capacitor.isNativePlatform();
+export const googleLoginAvailable = GOOGLE_LOGIN
+    && (!native || (Capacitor.getPlatform() === 'android' && Capacitor.isPluginAvailable('GoogleSignIn')));
 
 type Mode = 'login' | 'link';
 const KEY = 'google-auth';
 const MAX_AGE = 10 * 60 * 1000;
 
-// O Google devolve a pessoa para a raiz do site; a anotação diz, na volta, se ela
+const sha256 = async (text: string) => {
+    const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+    return [...new Uint8Array(hash)].map(b => b.toString(16).padStart(2, '0')).join('');
+};
+
+// Android: o celular mostra as contas e devolve um comprovante, que o Supabase confere.
+const nativeGoogle = async (mode: Mode): Promise<'done' | 'canceled'> => {
+    await GoogleSignIn.initialize({ clientId: WEB_CLIENT_ID });
+    // O Google recebe o resumo do código e o Supabase o original, para o comprovante
+    // não poder ser reaproveitado.
+    const nonce = crypto.randomUUID();
+    let token: string;
+    try {
+        ({ idToken: token } = await GoogleSignIn.signIn({ nonce: await sha256(nonce) }));
+    } catch (e) {
+        if ((e as { code?: string }).code === 'SIGN_IN_CANCELED') return 'canceled';
+        throw e;
+    }
+    const credentials = { provider: 'google', token, nonce };
+    const { data, error } = mode === 'link'
+        ? await supabase.auth.linkIdentity(credentials)
+        : await supabase.auth.signInWithIdToken(credentials);
+    if (error) throw error;
+    if (data.user) await fillNameFromGoogle(data.user);
+    return 'done';
+};
+
+// No navegador, o Google devolve a pessoa para a raiz do site; a anotação diz, na volta, se ela
 // estava entrando ou ligando o Google à conta em que já está.
-export const startGoogle = async (mode: Mode) => {
+export const startGoogle = async (mode: Mode): Promise<'done' | 'canceled' | 'redirect'> => {
+    if (native) return nativeGoogle(mode);
     localStorage.setItem(KEY, JSON.stringify({ mode, at: Date.now() }));
     const credentials = {
         provider: 'google' as const,
@@ -25,6 +60,7 @@ export const startGoogle = async (mode: Mode) => {
         localStorage.removeItem(KEY);
         throw error;
     }
+    return 'redirect';
 };
 
 export const takeGoogleMode = (): Mode | null => {

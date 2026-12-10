@@ -5,7 +5,7 @@ const config: CapacitorConfig = {
   appName: 'Jornada360',
   webDir: 'dist',
   server: {
-    url: 'https://jornada360.vercel.app',
+    url: 'https://jornada360.valetechsolucoes.com.br',
     cleartext: true
   }
 };

@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Loader2 } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 import { googleLoginAvailable, startGoogle } from '../../lib/googleAuth';
 import { useToast } from '../../hooks/useToast';
 
@@ -17,16 +18,19 @@ export const GoogleLogo: React.FC = () => (
 const GoogleButton: React.FC = () => {
     const { toast } = useToast();
     const [loading, setLoading] = useState(false);
+    const navigate = useNavigate();
 
     if (!googleLoginAvailable) return null;
 
     const handleClick = async () => {
         setLoading(true);
         try {
-            await startGoogle('login');
+            const result = await startGoogle('login');
+            if (result === 'done') navigate('/', { replace: true });
+            if (result === 'canceled') setLoading(false);
         } catch (e) {
             console.error('Erro ao abrir o login do Google:', e);
-            toast({ title: 'Não foi possível abrir o Google', description: 'Tente novamente em instantes.', variant: 'destructive' });
+            toast({ title: 'Não foi possível entrar com o Google', description: 'Tente novamente em instantes.', variant: 'destructive' });
             setLoading(false);
         }
     };

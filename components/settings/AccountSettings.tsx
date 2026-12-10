@@ -55,7 +55,9 @@ const AccountSettings: React.FC = () => {
 
     const connectGoogle = async () => {
         try {
-            await startGoogle('link');
+            if (await startGoogle('link') === 'done') {
+                toast({ title: 'Google conectado', description: 'Você já pode entrar com ele.' });
+            }
         } catch (e) {
             console.error('Erro ao conectar o Google:', e);
             toast({ title: 'Google não conectado', description: 'Tente novamente em instantes.', variant: 'destructive' });
