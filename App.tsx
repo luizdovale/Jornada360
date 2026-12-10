@@ -31,6 +31,7 @@ import { Toaster } from './components/ui/Toaster';
 import { Loader2 } from 'lucide-react';
 import SplashScreen from './components/ui/SplashScreen';
 import ProReminderModal from './components/ui/ProReminderModal';
+import UpdateAppSheet from './components/ui/UpdateAppSheet';
 import EarningsNewsSheet, { rememberEarningsNews, shouldShowEarningsNews } from './components/ui/EarningsNewsSheet';
 
 // Rotas onde o lembrete de assinatura não deve aparecer (fluxos públicos,
@@ -188,6 +189,7 @@ const AppContent: React.FC = () => {
 
     return (
         <>
+        <UpdateAppSheet />
         {showProReminder && <ProReminderModal onClose={() => setShowProReminder(false)} />}
         {hasEarningsNews && settings && location.pathname === '/' && (
             <EarningsNewsSheet onClose={() => setNewsPostponed(true)} onOpen={() => navigate('/earnings')} />
