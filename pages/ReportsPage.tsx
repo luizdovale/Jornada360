@@ -8,6 +8,7 @@ import { supabase } from '../lib/supabaseClient';
 import { getMonthSummary, calculateJourney, formatMinutesToHours, getLocalDateString, addDaysToDateString, getPeriodMonthDate, formatPeriodRange, getTripLabel } from '../lib/utils';
 import { FileDown, Clock, Map, Lock, Gift, ChevronDown, Info } from 'lucide-react';
 import PdfPreviewModal from '../components/ui/PdfPreviewModal';
+import { gradientHead } from '../lib/pdfGradient';
 import DateField from '../components/ui/DateField';
 import ScreenHeader from '../components/layout/ScreenHeader';
 
@@ -312,6 +313,7 @@ const ReportsPage: React.FC = () => {
                     startY: workedDaysOff ? 63 : 58, 
                     theme: 'grid', 
                     headStyles: { fillColor: titleColor, fontSize: 8, halign: 'center' },
+                    willDrawCell: gradientHead(doc),
                     bodyStyles: { fontSize: 7, halign: 'center' },
                     columnStyles: {
                         0: { cellWidth: 15 },
@@ -365,6 +367,7 @@ const ReportsPage: React.FC = () => {
                     startY: 58, 
                     theme: 'grid', 
                     headStyles: { fillColor: titleColor, fontSize: 8, halign: 'center' },
+                    willDrawCell: gradientHead(doc),
                     bodyStyles: { fontSize: 7, halign: 'center' },
                     columnStyles: {
                         5: { fontStyle: 'bold' }

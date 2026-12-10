@@ -1,5 +1,7 @@
 // Folha com os detalhes da estimativa, no formato de um holerite. É de propósito que
 // não leva nome nem CNPJ de empresa: não é um comprovante de renda.
+import { gradientHead } from './pdfGradient';
+
 export interface PayPdfLine {
     label: string;
     ref?: string;
@@ -51,6 +53,7 @@ export const buildPayPdf = (data: PayPdfData): string => {
         head: [['Descrição', 'Ref.', 'Ganhos (R$)', 'Descontos (R$)']],
         body: data.lines.map(line => [line.label, line.ref || '', amount(line.earning), amount(line.deduction)]),
         headStyles,
+        willDrawCell: gradientHead(doc),
         styles: { fontSize: 9 },
         columnStyles: { 0: { cellWidth: 82 }, 1: { cellWidth: 30, halign: 'right' }, 2: { halign: 'right' }, 3: { halign: 'right' } },
         didParseCell: (cell: any) => {
