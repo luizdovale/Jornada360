@@ -1,58 +1,28 @@
 
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useRef } from 'react';
 import { useAuth } from '../../contexts/AuthContext';
-import { supabase } from '../../lib/supabaseClient';
 import { Menu, User as UserIcon, Home, Loader2, Plus } from 'lucide-react';
 // @ts-ignore
 import { Link, useLocation } from 'react-router-dom';
-import { useToast } from '../../hooks/useToast';
+import { useProfilePhoto } from '../../hooks/useProfilePhoto';
+import { photoOf } from '../../lib/googleAuth';
 
 const Header: React.FC<{ onMenuClick: () => void }> = ({ onMenuClick }) => {
-    const { user, updateUserMetadata } = useAuth();
-    const { toast } = useToast();
+    const { user } = useAuth();
     const location = useLocation();
     
     const fullUserName = user?.user_metadata?.nome || 'Usuário';
     const userName = fullUserName.trim().split(' ')[0];
     
-    const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
-    const [uploading, setUploading] = useState(false);
+    const { saving: uploading, upload: handleFileChange } = useProfilePhoto();
+    const avatarUrl = photoOf(user);
     const fileInputRef = useRef<HTMLInputElement>(null);
 
     const isHomePage = location.pathname === '/';
 
-    useEffect(() => {
-        if (user?.user_metadata?.avatar_url) {
-            setAvatarUrl(user.user_metadata.avatar_url);
-        } else {
-            setAvatarUrl(null);
-        }
-    }, [user]);
-
     const handleAvatarClick = () => {
         if (uploading) return;
         fileInputRef.current?.click();
-    };
-
-    const handleFileChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
-        try {
-            const file = event.target.files?.[0];
-            if (!file || !user) return;
-            if (!file.type.startsWith('image/')) return;
-            setUploading(true);
-            const fileExt = file.name.split('.').pop();
-            const fileName = `${user.id}-${Math.random()}.${fileExt}`;
-            const { error: uploadError } = await supabase.storage.from('avatars').upload(fileName, file, { upsert: true });
-            if (uploadError) throw uploadError;
-            const { data: { publicUrl } } = supabase.storage.from('avatars').getPublicUrl(fileName);
-            await updateUserMetadata({ avatar_url: publicUrl });
-            setAvatarUrl(publicUrl);
-            toast({ title: "Sucesso", description: "Foto atualizada." });
-        } catch (error: any) {
-            toast({ title: "Erro", description: "Falha ao atualizar foto.", variant: 'destructive' });
-        } finally {
-            setUploading(false);
-        }
     };
 
     return (
@@ -85,7 +55,7 @@ const Header: React.FC<{ onMenuClick: () => void }> = ({ onMenuClick }) => {
                        {uploading ? (
                            <Loader2 className="w-6 h-6 animate-spin text-primary-dark" />
                        ) : avatarUrl ? (
-                           <img src={avatarUrl} alt="Avatar" className="w-full h-full object-cover" />
+                           <img src={avatarUrl} alt="Avatar" referrerPolicy="no-referrer" className="w-full h-full object-cover" />
                        ) : (
                            <UserIcon className="w-8 h-8" />
                        )}

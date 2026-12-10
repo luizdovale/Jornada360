@@ -6,6 +6,7 @@ import { useJourneys } from '../contexts/JourneyContext';
 import { useToast } from '../hooks/useToast';
 import { useAuth } from '../contexts/AuthContext';
 import AccountSettings from '../components/settings/AccountSettings';
+import { photoOf } from '../lib/googleAuth';
 import { Settings, SettingsVersion } from '../types';
 import { getLocalDateString, formatMinutesToHours, getTripLabel, DEFAULT_TRIP_LABEL, SETTINGS_BASELINE_DATE } from '../lib/utils';
 import ConfirmationModal from '../components/ui/ConfirmationModal';
@@ -56,7 +57,7 @@ const TABS = [{ key: 'jornada', label: 'Jornada' }, { key: 'conta', label: 'Minh
 const ProfileCard: React.FC = () => {
     const { user } = useAuth();
     const name: string = user?.user_metadata?.nome?.trim() || '';
-    const photo: string | undefined = user?.user_metadata?.avatar_url;
+    const photo = photoOf(user);
     const initials = name.split(/\s+/).filter(Boolean)
         .filter((_, i, words) => i === 0 || i === words.length - 1)
         .map(word => word[0].toUpperCase())
@@ -65,7 +66,7 @@ const ProfileCard: React.FC = () => {
     return (
         <div className="flex items-center gap-3 rounded-xl bg-white px-4 py-3 shadow-soft">
             <div aria-hidden="true" className="flex h-12 w-12 flex-shrink-0 items-center justify-center overflow-hidden rounded-full bg-primary text-base font-semibold text-white">
-                {photo ? <img src={photo} alt="" className="h-full w-full object-cover" /> : initials}
+                {photo ? <img src={photo} alt="" referrerPolicy="no-referrer" className="h-full w-full object-cover" /> : initials}
             </div>
             <div className="min-w-0">
                 <p className="truncate text-base font-semibold text-primary-dark">{name || 'Sem nome'}</p>

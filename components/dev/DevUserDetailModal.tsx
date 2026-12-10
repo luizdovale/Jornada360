@@ -162,7 +162,7 @@ const DevUserDetailModal: React.FC<Props> = ({ userRow, onClose, onChanged }) =>
                     <div className="flex items-center gap-3 min-w-0">
                         <div className="w-11 h-11 rounded-full bg-primary-light flex items-center justify-center text-primary-dark overflow-hidden flex-shrink-0">
                             {userRow.avatar_url ? (
-                                <img src={userRow.avatar_url} alt={userRow.email} className="w-full h-full object-cover" />
+                                <img src={userRow.avatar_url} alt={userRow.email} referrerPolicy="no-referrer" className="w-full h-full object-cover" />
                             ) : (
                                 <UserIcon className="w-5 h-5" />
                             )}

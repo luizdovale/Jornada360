@@ -5,6 +5,7 @@ import { supabase } from '../lib/supabaseClient';
 import { useToast } from '../hooks/useToast';
 import AuthLayout from '../components/layout/AuthLayout';
 import AuthInput from '../components/ui/AuthInput';
+import GoogleButton from '../components/ui/GoogleButton';
 import { Mail, Lock, Loader2 } from 'lucide-react';
 
 const LoginPage: React.FC = () => {
@@ -79,6 +80,8 @@ const LoginPage: React.FC = () => {
                     {loading ? <Loader2 className="w-5 h-5 animate-spin" /> : 'Entrar'}
                 </button>
             </form>
+
+            <GoogleButton />
 
             <p className="mt-6 text-center text-sm text-gray-500">
                 Não tem conta?{' '}

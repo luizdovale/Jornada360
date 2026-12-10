@@ -3,6 +3,9 @@ import { useAuth } from '../../contexts/AuthContext';
 import { useToast } from '../../hooks/useToast';
 import { supabase } from '../../lib/supabaseClient';
 import DeleteAccountModal from '../ui/DeleteAccountModal';
+import { GoogleLogo } from '../ui/GoogleButton';
+import { useProfilePhoto } from '../../hooks/useProfilePhoto';
+import { googleLoginAvailable, hasGoogle, startGoogle } from '../../lib/googleAuth';
 import { ChevronDown, Eye, EyeOff } from 'lucide-react';
 
 // Aba "Minha conta" da tela de Configurações: nome, senha e exclusão da conta.
@@ -47,6 +50,17 @@ const AccountSettings: React.FC = () => {
     const [confirmPassword, setConfirmPassword] = useState('');
     const [loading, setLoading] = useState(false);
     const [showDeleteAccount, setShowDeleteAccount] = useState(false);
+
+    const { saving: savingPhoto, upload, canUseGooglePhoto, applyGooglePhoto } = useProfilePhoto();
+
+    const connectGoogle = async () => {
+        try {
+            await startGoogle('link');
+        } catch (e) {
+            console.error('Erro ao conectar o Google:', e);
+            toast({ title: 'Google não conectado', description: 'Tente novamente em instantes.', variant: 'destructive' });
+        }
+    };
 
     const togglePasswordFields = () => {
         // Ao recolher, descarta o que foi digitado: nada escondido é salvo.
@@ -117,11 +131,22 @@ const AccountSettings: React.FC = () => {
             <form id="profile-form" onSubmit={handleSubmit} className="flex flex-col gap-4">
                 <section>
                     <h2 className="px-4 mb-1.5 text-xs font-medium text-muted-foreground">Seus dados</h2>
-                    <div className="bg-white rounded-xl shadow-soft">
+                    <div className="bg-white rounded-xl shadow-soft divide-y divide-gray-100">
                         <label className={rowStyle}>
                             <span className={labelStyle}>Nome</span>
                             <input type="text" autoComplete="name" placeholder="Seu nome" value={nome} onChange={e => setNome(e.target.value)} className={inputStyle} />
                         </label>
+                        {/* A foto é salva na hora: não depende do botão "Salvar". */}
+                        <label className={`${rowStyle} cursor-pointer focus-within:ring-2 focus-within:ring-primary/30 rounded-b-xl`}>
+                            <span className={labelStyle}>Foto de perfil</span>
+                            <span className="text-sm font-semibold text-primary">{savingPhoto ? 'Enviando...' : 'Alterar'}</span>
+                            <input type="file" accept="image/*" onChange={upload} disabled={savingPhoto} className="sr-only" />
+                        </label>
+                        {canUseGooglePhoto && (
+                            <button type="button" onClick={applyGooglePhoto} disabled={savingPhoto} className={`${rowStyle} w-full disabled:opacity-50`}>
+                                <span className={`${labelStyle} flex items-center gap-3`}><GoogleLogo />Usar foto do Google</span>
+                            </button>
+                        )}
                     </div>
                     <p className="px-4 mt-1.5 text-xs text-muted-foreground">O e-mail não pode ser alterado.</p>
                 </section>
@@ -141,6 +166,25 @@ const AccountSettings: React.FC = () => {
                     )}
                     </div>
                 </section>
+
+                {googleLoginAvailable && (
+                    <section>
+                        <h2 className="px-4 mb-1.5 text-xs font-medium text-muted-foreground">Entrar com Google</h2>
+                        <div className="bg-white rounded-xl shadow-soft">
+                            {hasGoogle(user) ? (
+                                <div className={rowStyle}>
+                                    <span className={`${labelStyle} flex items-center gap-3`}><GoogleLogo />Google</span>
+                                    <span className="text-sm font-medium text-green-700">Conectado ✓</span>
+                                </div>
+                            ) : (
+                                <button type="button" onClick={connectGoogle} className={`${rowStyle} w-full`}>
+                                    <span className={`${labelStyle} flex items-center gap-3`}><GoogleLogo />Conectar conta Google</span>
+                                </button>
+                            )}
+                        </div>
+                        {!hasGoogle(user) && <p className="px-4 mt-1.5 text-xs text-muted-foreground">Pode ser um Gmail diferente do e-mail desta conta.</p>}
+                    </section>
+                )}
 
                 {/* A conta de administrador não é excluída pelo app. */}
                 {!adminLoading && !isAdmin && (

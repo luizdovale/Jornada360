@@ -166,7 +166,7 @@ const DevDashboardPage: React.FC = () => {
                                 className="w-full flex items-center gap-3 px-3 py-3 text-left hover:bg-gray-50 transition-colors"
                             >
                                 <span className="flex h-9 w-9 flex-shrink-0 items-center justify-center overflow-hidden rounded-full bg-primary-light text-sm font-bold uppercase text-primary-dark">
-                                    {r.avatar_url ? <img src={r.avatar_url} alt="" className="h-full w-full object-cover" /> : r.email?.[0]}
+                                    {r.avatar_url ? <img src={r.avatar_url} alt="" referrerPolicy="no-referrer" className="h-full w-full object-cover" /> : r.email?.[0]}
                                 </span>
                                 <span className="min-w-0 flex-1">
                                     <span className="block truncate text-sm font-semibold text-primary-dark">{r.nome || r.email}</span>

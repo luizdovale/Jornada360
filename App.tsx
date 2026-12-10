@@ -5,6 +5,8 @@ import { HashRouter, Routes, Route, Navigate, useNavigate, useLocation } from 'r
 import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { JourneyProvider, useJourneys } from './contexts/JourneyContext';
 import { supabase } from './lib/supabaseClient';
+import { fillNameFromGoogle, takeGoogleMode } from './lib/googleAuth';
+import { useToast } from './hooks/useToast';
 
 import ProtectedRoute from './components/ProtectedRoute';
 import AdminRoute from './components/AdminRoute';
@@ -40,6 +42,7 @@ const AppContent: React.FC = () => {
     const { settings, loading: journeyLoading } = useJourneys();
     const navigate = useNavigate();
     const location = useLocation();
+    const { toast } = useToast();
 
     const [isIntercepting, setIsIntercepting] = useState(false);
     const [showSplash, setShowSplash] = useState(true);
@@ -69,6 +72,7 @@ const AppContent: React.FC = () => {
     }, []);
 
     // INTERCEPTADOR DE SESSÃO MANUAL
+    const handledAuthHash = useRef('');
     useEffect(() => {
         const handleAuthToken = async () => {
             const hash = window.location.hash;
@@ -78,7 +82,9 @@ const AppContent: React.FC = () => {
             // O caso de erro acontece sempre que o link de recuperação/confirmação já expirou
             // ou já foi usado — sem esse tratamento, o hash quebrado sobra na URL e o
             // HashRouter cai na rota 404 assim que a splash screen termina.
-            if (hash.includes('access_token=') || hash.includes('error=')) {
+            // Cada retorno é tratado uma vez só: a segunda passada já não saberia que veio do Google.
+            if ((hash.includes('access_token=') || hash.includes('error=')) && hash !== handledAuthHash.current) {
+                handledAuthHash.current = hash;
                 setIsIntercepting(true);
 
                 try {
@@ -88,22 +94,36 @@ const AppContent: React.FC = () => {
                     const refreshToken = searchParams.get('refresh_token');
                     const type = searchParams.get('type');
                     const authError = searchParams.get('error');
+                    const google = takeGoogleMode();
 
-                    if (authError) {
+                    if (authError && google) {
+                        // Desistência ou recusa na volta do Google: não é link expirado.
+                        const taken = searchParams.get('error_code') === 'identity_already_exists';
+                        toast({
+                            title: google === 'link' ? 'Google não conectado' : 'Não foi possível entrar com o Google',
+                            description: taken ? 'Essa conta Google já está em outro cadastro.' : 'Tente novamente.',
+                            variant: 'destructive',
+                        });
+                        navigate(google === 'link' ? '/settings?aba=conta' : '/login', { replace: true });
+                    } else if (authError) {
                         // Link expirado, já utilizado ou inválido: manda para a tela que já
                         // trata esse cenário com uma mensagem amigável (UpdatePasswordPage).
                         navigate('/password-reset', { replace: true });
                     } else if (accessToken && refreshToken) {
                         // Força o Supabase a aceitar essa sessão
-                        const { error } = await supabase.auth.setSession({
+                        const { data, error } = await supabase.auth.setSession({
                             access_token: accessToken,
                             refresh_token: refreshToken
                         });
 
                         if (!error) {
+                            if (google && data.user) await fillNameFromGoogle(data.user);
                             // SE FOR RECUPERAÇÃO DE SENHA, VAI PARA A PÁGINA DE TROCA
                             if (type === 'recovery') {
                                 navigate('/password-reset', { replace: true });
+                            } else if (google === 'link') {
+                                toast({ title: 'Google conectado', description: 'Você já pode entrar com ele.' });
+                                navigate('/settings?aba=conta', { replace: true });
                             } else {
                                 // SE FOR CONFIRMAÇÃO DE CADASTRO OU OUTRO, VAI PARA A HOME
                                 navigate('/', { replace: true });
