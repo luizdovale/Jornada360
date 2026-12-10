@@ -30,13 +30,14 @@ import { Toaster } from './components/ui/Toaster';
 import { Loader2 } from 'lucide-react';
 import SplashScreen from './components/ui/SplashScreen';
 import ProReminderModal from './components/ui/ProReminderModal';
+import EarningsNewsSheet, { rememberEarningsNews, shouldShowEarningsNews } from './components/ui/EarningsNewsSheet';
 
 // Rotas onde o lembrete de assinatura não deve aparecer (fluxos públicos,
 // onboarding, a própria tela de assinatura e o painel DEV)
 const PRO_REMINDER_EXCLUDED_ROUTES = ['/login', '/cadastro', '/recuperar-senha', '/password-reset', '/onboarding', '/subscription', '/dev'];
 
 const AppContent: React.FC = () => {
-    const { user, loading: authLoading, isPro } = useAuth();
+    const { user, loading: authLoading, isPro, updateUserMetadata } = useAuth();
     const { settings, loading: journeyLoading } = useJourneys();
     const navigate = useNavigate();
     const location = useLocation();
@@ -45,6 +46,15 @@ const AppContent: React.FC = () => {
     const [showSplash, setShowSplash] = useState(true);
     const [showProReminder, setShowProReminder] = useState(false);
     const proReminderShown = useRef(false);
+    const [newsPostponed, setNewsPostponed] = useState(false);
+    const hasEarningsNews = !newsPostponed && shouldShowEarningsNews(user);
+
+    // O aviso some de vez quando a pessoa chega à tela, pelo botão ou pelo menu.
+    useEffect(() => {
+        if (location.pathname !== '/earnings' || !shouldShowEarningsNews(user)) return;
+        rememberEarningsNews(user.id);
+        updateUserMetadata({ earnings_news_seen: true }).catch(error => console.error('Erro ao salvar o aviso como lido:', error));
+    }, [location.pathname, user]);
 
     // Cada tela abre no topo: sem isto a rolagem da tela anterior é mantida.
     useLayoutEffect(() => {
@@ -127,11 +137,17 @@ const AppContent: React.FC = () => {
         }
     }, [user, settings, authLoading, journeyLoading, location.pathname, navigate]);
 
+    // No dia do aviso de novidade, o lembrete do PRO fica para a próxima abertura.
+    useEffect(() => {
+        if (hasEarningsNews) proReminderShown.current = true;
+    }, [hasEarningsNews]);
+
     // Lembrete de assinatura: mostra uma vez a cada vez que o app é aberto
     // (não a cada troca de tela) para quem já concluiu o onboarding e não é PRO.
     useEffect(() => {
         if (
             !proReminderShown.current &&
+            !hasEarningsNews &&
             !authLoading &&
             !journeyLoading &&
             user &&
@@ -154,6 +170,9 @@ const AppContent: React.FC = () => {
     return (
         <>
         {showProReminder && <ProReminderModal onClose={() => setShowProReminder(false)} />}
+        {hasEarningsNews && settings && location.pathname === '/' && (
+            <EarningsNewsSheet onClose={() => setNewsPostponed(true)} onOpen={() => navigate('/earnings')} />
+        )}
         <Routes>
             <Route path="/login" element={<LoginPage />} />
             <Route path="/cadastro" element={<SignUpPage />} />
