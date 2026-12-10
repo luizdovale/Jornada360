@@ -43,7 +43,7 @@ const ForgotPasswordPage: React.FC = () => {
                     </p>
                     <Link
                         to="/login"
-                        className="block w-full bg-[#1c3152] text-white font-bold py-3 rounded-xl text-sm text-center hover:brightness-110 transition-all active:scale-[0.98]"
+                        className="block w-full bg-primary text-white font-bold py-3 rounded-xl text-sm text-center hover:brightness-110 transition-all active:scale-[0.98]"
                     >
                         Voltar para o Login
                     </Link>
@@ -73,7 +73,7 @@ const ForgotPasswordPage: React.FC = () => {
                 <button
                     type="submit"
                     disabled={loading}
-                    className="w-full mt-2 bg-[#1c3152] text-white font-bold py-3 rounded-xl hover:brightness-110 transition-all active:scale-[0.98] disabled:opacity-50 flex items-center justify-center gap-2 text-sm"
+                    className="w-full mt-2 bg-primary text-white font-bold py-3 rounded-xl hover:brightness-110 transition-all active:scale-[0.98] disabled:opacity-50 flex items-center justify-center gap-2 text-sm"
                 >
                     {loading ? <Loader2 className="w-5 h-5 animate-spin" /> : 'Enviar Link de Recuperação'}
                 </button>

@@ -99,7 +99,7 @@ const SignUpPage: React.FC = () => {
                 <button
                     type="submit"
                     disabled={loading}
-                    className="w-full mt-2 bg-[#1c3152] text-white font-bold py-3 rounded-xl hover:brightness-110 transition-all active:scale-[0.98] disabled:opacity-50 flex items-center justify-center gap-2 text-sm"
+                    className="w-full mt-2 bg-primary text-white font-bold py-3 rounded-xl hover:brightness-110 transition-all active:scale-[0.98] disabled:opacity-50 flex items-center justify-center gap-2 text-sm"
                 >
                     {loading ? <Loader2 className="w-5 h-5 animate-spin" /> : 'Criar conta'}
                 </button>

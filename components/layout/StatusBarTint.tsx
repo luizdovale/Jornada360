@@ -12,7 +12,7 @@ const StatusBarTint: React.FC<{ minHeight?: number }> = ({ minHeight = 0 }) => {
     }, []);
 
     // Sem esta faixa aparece o fundo claro do <body> (safe-area).
-    return <div aria-hidden="true" className="fixed top-0 inset-x-0 z-40 bg-primary" style={{ height: `max(env(safe-area-inset-top, 0px), ${minHeight}px)` }} />;
+    return <div aria-hidden="true" className="fixed top-0 inset-x-0 z-40 bg-[#1E263C]" style={{ height: `max(env(safe-area-inset-top, 0px), ${minHeight}px)` }} />;
 };
 
 export default StatusBarTint;

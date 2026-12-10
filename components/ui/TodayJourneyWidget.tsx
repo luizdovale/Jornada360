@@ -73,7 +73,7 @@ const TimelineEvent: React.FC<{
 }> = ({ label, time, icon, done }) => (
     <div className={`flex flex-col items-center gap-1 flex-1 ${done ? 'opacity-100' : 'opacity-30'}`}>
         <div className={`w-8 h-8 rounded-full flex items-center justify-center text-white text-xs
-            ${done ? 'bg-[#1c3152]' : 'bg-gray-200'}`}>
+            ${done ? 'bg-primary' : 'bg-gray-200'}`}>
             {icon}
         </div>
         <span className="text-[10px] font-semibold text-gray-500 uppercase tracking-wide">{label}</span>
@@ -330,7 +330,7 @@ const TodayJourneyWidget: React.FC = () => {
                             <button
                                 onClick={handleIniciarJornada}
                                 disabled={loading}
-                                className="flex-[2] bg-[#1c3152] text-white font-bold py-3 rounded-xl flex items-center justify-center gap-2 text-sm hover:brightness-110 transition-all active:scale-[0.98] disabled:opacity-50"
+                                className="flex-[2] bg-primary text-white font-bold py-3 rounded-xl flex items-center justify-center gap-2 text-sm hover:brightness-110 transition-all active:scale-[0.98] disabled:opacity-50"
                             >
                                 {loading ? 'Iniciando...' : 'Confirmar Início'}
                             </button>
@@ -340,7 +340,7 @@ const TodayJourneyWidget: React.FC = () => {
                     <button
                         onClick={handleIniciarJornada}
                         disabled={loading}
-                        className="w-full bg-[#1c3152] text-white font-bold py-3.5 rounded-xl flex items-center justify-center gap-2 text-sm hover:brightness-110 transition-all active:scale-[0.98] disabled:opacity-50"
+                        className="w-full bg-primary text-white font-bold py-3.5 rounded-xl flex items-center justify-center gap-2 text-sm hover:brightness-110 transition-all active:scale-[0.98] disabled:opacity-50"
                     >
                         <Play className="w-4 h-4" />
                         {loading ? 'Iniciando...' : 'Iniciar Jornada'}

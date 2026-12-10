@@ -48,5 +48,11 @@ export default {
       },
     },
   },
-  plugins: [],
+  plugins: [
+    // O azul do app é um degradê: vale para tudo que usa bg-primary (botões, chaves,
+    // itens selecionados), inclusive com variantes como peer-checked:bg-primary.
+    ({ addUtilities }) => addUtilities({
+      '.bg-primary': { backgroundImage: 'linear-gradient(180deg, #1E263C 0%, #1E263C 12%, #3A4C76 100%)' },
+    }),
+  ],
 }
