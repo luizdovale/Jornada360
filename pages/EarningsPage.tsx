@@ -44,12 +44,9 @@ const Toggle: React.FC<{ checked: boolean; label: string; onChange: (value: bool
 type Extras = { gratification: string; bonus: string; perDiem: string; advance: string; others: string };
 const NO_EXTRAS: Extras = { gratification: '', bonus: '', perDiem: '', advance: '', others: '' };
 
-const MoneyField: React.FC<{ label: string; detail?: string; value: string; onChange: (text: string) => void }> = ({ label, detail, value, onChange }) => (
+const MoneyField: React.FC<{ label: string; value: string; onChange: (text: string) => void }> = ({ label, value, onChange }) => (
     <label className={rowStyle}>
-        <span className={labelStyle}>
-            {label}
-            {detail && <span className="block text-xs text-muted-foreground">{detail}</span>}
-        </span>
+        <span className={labelStyle}>{label}</span>
         <input
             type="text"
             inputMode="decimal"
@@ -267,10 +264,7 @@ const EarningsPage: React.FC = () => {
                             <Toggle label="Periculosidade" checked={pay.hazard_pay} onChange={v => update({ hazard_pay: v })} />
                         </div>
                         <div className={rowStyle}>
-                            <span className={labelStyle}>
-                                Adicional noturno (20%)
-                                <span className="block text-xs text-muted-foreground">A hora noturna reduzida já entra nas extras</span>
-                            </span>
+                            <span className={labelStyle}>Adicional noturno (20%)</span>
                             <Toggle label="Adicional noturno" checked={pay.night_premium} onChange={v => update({ night_premium: v })} />
                         </div>
                         {rateSelect('Hora extra comum', pay.overtime_rate, [50, 60, 70, 80, 100], v => update({ overtime_rate: v }))}
@@ -281,17 +275,17 @@ const EarningsPage: React.FC = () => {
                 <section>
                     <h2 className="px-4 mb-1.5 text-xs font-medium text-muted-foreground">Valores deste mês</h2>
                     <div className="bg-white rounded-xl shadow-soft divide-y divide-gray-100">
-                        <MoneyField label="Gratificação" detail="Repete todo mês, pode alterar" value={extras.gratification} onChange={v => updateExtras({ gratification: v })} />
-                        <MoneyField label="Prêmios" detail="Desempenho, só paga imposto de renda" value={extras.bonus} onChange={v => updateExtras({ bonus: v })} />
-                        <MoneyField label="Diárias" detail="Total do mês, repete e pode alterar" value={extras.perDiem} onChange={v => updateExtras({ perDiem: v })} />
-                        <MoneyField label="Adiantamento" detail="O que já recebeu antes" value={extras.advance} onChange={v => updateExtras({ advance: v })} />
-                        <MoneyField label="Outros descontos" detail="Vale, plano, sindicato, faltas" value={extras.others} onChange={v => updateExtras({ others: v })} />
+                        <MoneyField label="Gratificação" value={extras.gratification} onChange={v => updateExtras({ gratification: v })} />
+                        <MoneyField label="Prêmios" value={extras.bonus} onChange={v => updateExtras({ bonus: v })} />
+                        <MoneyField label="Diárias" value={extras.perDiem} onChange={v => updateExtras({ perDiem: v })} />
+                        <MoneyField label="Adiantamento" value={extras.advance} onChange={v => updateExtras({ advance: v })} />
+                        <MoneyField label="Outros descontos" value={extras.others} onChange={v => updateExtras({ others: v })} />
                     </div>
                 </section>
 
                 <p className="flex items-start gap-1.5 px-4 text-xs text-muted-foreground">
                     <Info className="w-3.5 h-3.5 mt-px flex-shrink-0" />
-                    Estimativa. INSS e imposto de renda pelas tabelas de {TAX_YEAR}, sem dependentes nem pensão alimentícia. Diárias não entram na base deles. Por causa da hora noturna reduzida, as horas daqui podem ser um pouco maiores que as das outras telas. Confira com o seu holerite.
+                    Estimativa pelas tabelas de {TAX_YEAR}, sem dependentes. Confira com o seu holerite.
                 </p>
             </div>
 
