@@ -15,7 +15,7 @@ import IncompleteJourneysAlert, { detectIncomplete } from '../components/ui/Inco
 
 const SummaryItem: React.FC<{ label: string; value: string; colorClass?: string }> = ({ label, value, colorClass = 'text-white' }) => (
     <div className="flex flex-col items-center text-center">
-        <span className="text-[10px] sm:text-xs text-muted-foreground uppercase tracking-wider font-medium">{label}</span>
+        <span className="text-[10px] sm:text-xs text-white/75 uppercase tracking-wider font-medium">{label}</span>
         <span className={`text-sm sm:text-lg font-bold ${colorClass}`}>{value}</span>
     </div>
 );
@@ -363,16 +363,16 @@ const HomePage: React.FC = () => {
                                         {formattedMonth}
                                         {isCurrentAccountingMonth() && <span className="text-xs bg-accent text-primary-dark font-bold px-2 py-0.5 rounded-full">Atual</span>}
                                     </h2>
-                                    <p className="text-xs text-white/60 mt-0.5">{formatPeriodRange(period)}</p>
+                                    <p className="text-xs text-white/80 mt-0.5">{formatPeriodRange(period)}</p>
                                 </div>
                                 <button onClick={handleNextMonth} className="p-2 rounded-full hover:bg-white/10 transition-colors"><ChevronRight className="w-5 h-5" /></button>
                             </div>
 
                             <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
                                 <SummaryItem label="Trabalhados" value={`${summary.totalDiasTrabalhados}d`} />
-                                <SummaryItem label="50%" value={formatMinutesToHours(summary.horasExtras50)} colorClass="text-green-400" />
-                                <SummaryItem label="100%" value={formatMinutesToHours(summary.horasExtras100)} colorClass="text-yellow-400" />
-                                <SummaryItem label="Noturno" value={formatMinutesToHours(summary.adicionalNoturno)} colorClass="text-indigo-400" />
+                                <SummaryItem label="50%" value={formatMinutesToHours(summary.horasExtras50)} colorClass="text-green-300" />
+                                <SummaryItem label="100%" value={formatMinutesToHours(summary.horasExtras100)} colorClass="text-yellow-300" />
+                                <SummaryItem label="Noturno" value={formatMinutesToHours(summary.adicionalNoturno)} colorClass="text-indigo-200" />
                             </div>
 
                             {settings.km_enabled && (
@@ -398,7 +398,7 @@ const HomePage: React.FC = () => {
                         </div>
                     ) : (
                         <div className="text-center py-8">
-                            <p className="text-muted-foreground mb-4">Complete suas configurações para ver o resumo.</p>
+                            <p className="text-white/80 mb-4">Complete suas configurações para ver o resumo.</p>
                             <button onClick={() => navigate('/settings')} className="bg-primary-medium text-primary-dark font-bold py-2 px-4 rounded-lg hover:brightness-95 transition-transform active:scale-[0.98]">Configurar agora</button>
                         </div>
                     )}
