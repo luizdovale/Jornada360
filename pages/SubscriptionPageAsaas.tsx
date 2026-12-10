@@ -68,7 +68,8 @@ const openInvoice = (url: string) => {
 };
 
 const SubscriptionPageAsaas: React.FC = () => {
-    const { isPro, proUntil, subscription, refreshSubscription } = useAuth();
+    // Nesta tela "PRO" é o que vem da assinatura; a cortesia aparece só como aviso.
+    const { isPaidPro: isPro, courtesyUntil, proUntil, subscription, refreshSubscription } = useAuth();
     const { toast } = useToast();
     const navigate = useNavigate();
     const [interval, setInterval] = useState<Interval>('yearly');
@@ -353,6 +354,13 @@ const SubscriptionPageAsaas: React.FC = () => {
                         ))}
                     </ul>
                 </div>
+
+                {courtesyUntil && !isPro && (
+                    <div className="rounded-xl bg-green-50 p-3 text-center text-xs text-green-800">
+                        Você tem PRO de cortesia até <strong>{formatDate(courtesyUntil)}</strong>.
+                        <br />Se assinar agora, a cobrança começa hoje.
+                    </div>
+                )}
 
                 {isLegacyPro ? (
                     <div className="rounded-xl bg-white px-4 py-4 text-center text-sm font-bold text-primary-dark shadow-soft">Você já é PRO ✓</div>

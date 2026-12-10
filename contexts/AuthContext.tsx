@@ -30,6 +30,8 @@ interface AuthContextType {
     signOut: () => Promise<void>;
     updateUserMetadata: (data: object) => Promise<void>;
     isPro: boolean;
+    isPaidPro: boolean;          // PRO por assinatura (sem contar cortesia)
+    courtesyUntil: string | null;
     // Até quando o PRO está pago (null para cartão do Mercado Pago / liberação manual).
     proUntil: string | null;
     subscription: SubscriptionInfo | null;
@@ -45,6 +47,8 @@ const AuthContext = createContext<AuthContextType>({
     signOut: async () => {},
     updateUserMetadata: async (data: object) => {},
     isPro: false,
+    isPaidPro: false,
+    courtesyUntil: null,
     proUntil: null,
     subscription: null,
     refreshSubscription: async () => {},
@@ -58,6 +62,8 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     const [loading, setLoading] = useState(true);
     const [isPro, setIsPro] = useState(false);
     const [proUntil, setProUntil] = useState<string | null>(null);
+    const [isPaidPro, setIsPaidPro] = useState(false);
+    const [courtesyUntil, setCourtesyUntil] = useState<string | null>(null);
     const [subscription, setSubscription] = useState<SubscriptionInfo | null>(null);
     const [isAdmin, setIsAdmin] = useState(false);
     const [adminLoading, setAdminLoading] = useState(true);
@@ -93,13 +99,15 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         if (!user) {
             setIsPro(false);
             setProUntil(null);
+            setIsPaidPro(false);
+            setCourtesyUntil(null);
             setSubscription(null);
             return;
         }
         try {
             const { data, error } = await supabase
                 .from('subscriptions')
-                .select('provider, status, plan, payment_method, billing_interval, current_period_end, canceled_at, asaas_customer_id, asaas_subscription_id')
+                .select('*')
                 .eq('user_id', user.id)
                 .maybeSingle();
 
@@ -112,13 +120,20 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
             const periodValid = !hasPeriod || (end !== null && end + (data?.provider === 'asaas' ? ASAAS_GRACE_MS : 0) > Date.now());
             const active = !error && !!data && data.status === 'active' && data.plan === 'pro' && periodValid;
 
-            setIsPro(active);
+            // Cortesia dada pelo painel DEV: vale sozinha, sem mexer na cobrança.
+            const courtesy = !error && !!data?.courtesy_until && new Date(data.courtesy_until).getTime() > Date.now();
+
+            setIsPro(active || courtesy);
+            setIsPaidPro(active);
+            setCourtesyUntil(courtesy ? data!.courtesy_until : null);
             setProUntil(active && hasPeriod ? data!.current_period_end : null);
             setSubscription(!error && data ? (data as SubscriptionInfo) : null);
         } catch (e) {
             console.error("Error refreshing subscription:", e);
             setIsPro(false);
             setProUntil(null);
+            setIsPaidPro(false);
+            setCourtesyUntil(null);
             setSubscription(null);
         }
     };
@@ -188,7 +203,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     };
 
     return (
-        <AuthContext.Provider value={{ user, session, loading, signOut, updateUserMetadata, isPro, proUntil, subscription, refreshSubscription, isAdmin, adminLoading }}>
+        <AuthContext.Provider value={{ user, session, loading, signOut, updateUserMetadata, isPro, isPaidPro, courtesyUntil, proUntil, subscription, refreshSubscription, isAdmin, adminLoading }}>
             {children}
         </AuthContext.Provider>
     );

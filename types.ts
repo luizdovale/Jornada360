@@ -59,6 +59,7 @@ export interface AccountingPeriod {
 }
 
 export interface Subscription {
+  courtesy_until?: string | null;
   id: string;
   user_id: string;
   status: 'active' | 'inactive' | 'trial';
@@ -90,4 +91,11 @@ export interface AdminUserRow {
   plan: 'free' | 'pro' | null;
   status: string | null;
   avatar_url: string | null;
+  nome: string | null;
+  provider: 'mercadopago' | 'asaas' | null;
+  payment_method: 'card' | 'pix' | null;
+  billing_interval: 'monthly' | 'yearly' | null;
+  current_period_end: string | null;
+  courtesy_until: string | null;
+  last_seen_at: string | null;
 }

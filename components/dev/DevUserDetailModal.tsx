@@ -6,6 +6,7 @@ import { useToast } from '../../hooks/useToast';
 import { AdminUserRow, Journey, Settings, Subscription } from '../../types';
 import { formatMinutesToHours } from '../../lib/utils';
 import DateField from '../ui/DateField';
+import { formatDay, hasCourtesy, isPaid, paidUntil, paymentLabel } from '../../lib/adminUsers';
 import { X, Shield, ShieldOff, Trash2, KeyRound, Save, Loader2, User as UserIcon } from 'lucide-react';
 
 interface Props {
@@ -54,6 +55,22 @@ const DevUserDetailModal: React.FC<Props> = ({ userRow, onClose, onChanged }) =>
             toast({ title: 'Sucesso', description: `Usuário agora é ${newRole === 'admin' ? 'administrador' : 'usuário comum'}.` });
             onChanged();
         }
+    };
+
+    // days = 0 remove a cortesia; os demais somam ao que ainda resta.
+    const handleCourtesy = async (days: number) => {
+        if (!days && !window.confirm(`Remover a cortesia de ${userRow.email}?`)) return;
+        setSaving(true);
+        const { data, error } = await supabase.rpc('admin_set_courtesy', { target_id: userRow.id, days });
+        setSaving(false);
+        if (error) {
+            toast({ title: 'Erro', description: error.message, variant: 'destructive' });
+            return;
+        }
+        // Mantém o formulário de assinatura em dia, para "Salvar" não desfazer.
+        setSubscription(prev => ({ ...prev, courtesy_until: data }));
+        toast({ title: data ? `PRO liberado até ${formatDay(data)}` : 'Cortesia removida' });
+        onChanged();
     };
 
     const handleDeleteUser = async () => {
@@ -151,7 +168,8 @@ const DevUserDetailModal: React.FC<Props> = ({ userRow, onClose, onChanged }) =>
                             )}
                         </div>
                         <div className="min-w-0">
-                            <h2 className="font-bold text-primary-dark truncate">{userRow.email}</h2>
+                            <h2 className="font-bold text-primary-dark truncate">{userRow.nome || userRow.email}</h2>
+                            {userRow.nome && <p className="text-xs text-primary-dark truncate">{userRow.email}</p>}
                             <p className="text-xs text-muted-foreground truncate">ID: {userRow.id}</p>
                         </div>
                     </div>
@@ -163,6 +181,39 @@ const DevUserDetailModal: React.FC<Props> = ({ userRow, onClose, onChanged }) =>
                         <div className="flex justify-center py-10"><Loader2 className="w-6 h-6 animate-spin text-primary" /></div>
                     ) : (
                         <>
+                            <section className="bg-white p-4 rounded-xl border border-gray-100 text-sm">
+                                {[
+                                    ['Cadastro', formatDay(userRow.created_at)],
+                                    ['Último acesso', userRow.last_seen_at ? formatDay(userRow.last_seen_at) : 'Sem registro'],
+                                    ['Pagamento', paymentLabel(userRow) || 'Nenhum'],
+                                    ...((isPaid(userRow) || userRow.status === 'expired') && paidUntil(userRow)
+                                        ? [[userRow.status === 'expired' ? 'Venceu em' : 'Pago até', paidUntil(userRow)]] : []),
+                                    ...(hasCourtesy(subscription) ? [['Cortesia até', formatDay(subscription.courtesy_until!)]] : []),
+                                ].map(([label, value]) => (
+                                    <div key={label} className="flex justify-between gap-3 py-1">
+                                        <span className="text-gray-500">{label}</span>
+                                        <span className="text-right font-medium text-primary-dark">{value}</span>
+                                    </div>
+                                ))}
+                            </section>
+
+                            <section className="bg-white p-4 rounded-xl border border-gray-100">
+                                <h3 className="text-xs font-bold text-primary-dark/60 uppercase tracking-widest mb-1">PRO de cortesia</h3>
+                                <p className="mb-3 text-xs text-gray-500">Termina sozinho na data. Não pausa nem altera cobranças.</p>
+                                <div className="flex flex-wrap gap-2">
+                                    {[[7, '+ 7 dias'], [30, '+ 30 dias'], [90, '+ 90 dias']].map(([days, label]) => (
+                                        <button key={days} onClick={() => handleCourtesy(Number(days))} disabled={saving} className="text-xs font-bold px-3 py-2 rounded-lg bg-primary text-white disabled:opacity-50">
+                                            {label}
+                                        </button>
+                                    ))}
+                                    {hasCourtesy(subscription) && (
+                                        <button onClick={() => handleCourtesy(0)} disabled={saving} className="text-xs font-bold px-3 py-2 rounded-lg bg-red-50 text-red-600 disabled:opacity-50">
+                                            Remover
+                                        </button>
+                                    )}
+                                </div>
+                            </section>
+
                             <section className="flex flex-wrap gap-2">
                                 <button
                                     onClick={handleToggleRole}

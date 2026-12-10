@@ -1,18 +1,17 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { supabase } from '../lib/supabaseClient';
 import { AdminUserRow } from '../types';
-import { Search, Loader2, RefreshCw, ShieldCheck, ChevronDown } from 'lucide-react';
+import { Search, Loader2, RefreshCw, ShieldCheck, ChevronDown, Download } from 'lucide-react';
 import DevUserDetailModal from '../components/dev/DevUserDetailModal';
 import AsaasIntegrationCard from '../components/dev/AsaasIntegrationCard';
 import { addDaysToDateString, getLocalDateString } from '../lib/utils';
+import { exportUsers, formatDay, hasCourtesy, isPaid } from '../lib/adminUsers';
 
 const NEW_DAYS = 7;      // cadastro recente
 const ACTIVE_DAYS = 7;   // lançou jornada há pouco
 const IDLE_DAYS = 30;    // parou de lançar
 
-// "PRO" só conta quando o pagamento foi confirmado (status active). plan='pro' sozinho
-// só significa que o checkout foi iniciado.
-const isPro = (r: AdminUserRow) => r.plan === 'pro' && r.status === 'active';
+const isPro = (r: AdminUserRow) => isPaid(r) || hasCourtesy(r);
 const isPending = (r: AdminUserRow) => r.plan === 'pro' && (r.status === 'pending' || r.status === 'past_due');
 const isExpired = (r: AdminUserRow) => r.status === 'expired';
 const daysAgo = (days: number) => addDaysToDateString(getLocalDateString(), -days);
@@ -22,6 +21,7 @@ const FILTERS: { key: string; label: string; test: (r: AdminUserRow) => boolean 
     { key: 'all', label: 'Todos', test: () => true },
     { key: 'new', label: 'Novos', test: isNew },
     { key: 'pro', label: 'PRO', test: isPro },
+    { key: 'courtesy', label: 'Cortesia', test: hasCourtesy },
     { key: 'free', label: 'Grátis', test: r => !isPro(r) },
     { key: 'pending', label: 'Pendentes', test: isPending },
     { key: 'expired', label: 'Vencidos', test: isExpired },
@@ -34,6 +34,7 @@ const SORTS: { key: string; label: string; compare: (a: AdminUserRow, b: AdminUs
     { key: 'newest', label: 'Mais novos', compare: (a, b) => b.created_at.localeCompare(a.created_at) },
     { key: 'journeys', label: 'Mais jornadas', compare: (a, b) => b.journeys_count - a.journeys_count },
     { key: 'recent', label: 'Última jornada', compare: (a, b) => (b.last_journey_date || '').localeCompare(a.last_journey_date || '') },
+    { key: 'seen', label: 'Último acesso', compare: (a, b) => (b.last_seen_at || '').localeCompare(a.last_seen_at || '') },
     { key: 'email', label: 'E-mail (A-Z)', compare: (a, b) => (a.email || '').localeCompare(b.email || '') },
 ];
 
@@ -68,7 +69,7 @@ const DevDashboardPage: React.FC = () => {
         const q = search.trim().toLowerCase();
         const { test } = FILTERS.find(f => f.key === filter)!;
         const { compare } = SORTS.find(o => o.key === sort)!;
-        return rows.filter(r => test(r) && (!q || r.email?.toLowerCase().includes(q))).sort(compare);
+        return rows.filter(r => test(r) && (!q || `${r.nome || ''} ${r.email}`.toLowerCase().includes(q))).sort(compare);
     }, [rows, search, filter, sort]);
 
     const counts = useMemo(
@@ -76,6 +77,15 @@ const DevDashboardPage: React.FC = () => {
         [rows],
     );
     const journeys = useMemo(() => rows.reduce((acc, r) => acc + (r.journeys_count || 0), 0), [rows]);
+
+    const handleExport = async () => {
+        try {
+            await exportUsers(filtered);
+        } catch (e) {
+            // Fechar a folha de compartilhamento não é erro.
+            console.error('Erro ao exportar usuários:', e);
+        }
+    };
 
     return (
         <div className="space-y-4">
@@ -100,7 +110,7 @@ const DevDashboardPage: React.FC = () => {
                     <input
                         value={search}
                         onChange={e => setSearch(e.target.value)}
-                        placeholder="Buscar por e-mail..."
+                        placeholder="Buscar por nome ou e-mail..."
                         className="w-full pl-9 pr-4 py-2.5 border border-gray-200 rounded-xl bg-white text-sm outline-none focus:ring-2 focus:ring-primary/20"
                     />
                 </div>
@@ -125,7 +135,12 @@ const DevDashboardPage: React.FC = () => {
             </div>
 
             <div className="flex items-center justify-between px-1 text-xs text-muted-foreground">
-                <span>{filtered.length} {filtered.length === 1 ? 'usuário' : 'usuários'}</span>
+                <span className="flex items-center gap-3">
+                    {filtered.length} {filtered.length === 1 ? 'usuário' : 'usuários'}
+                    <button type="button" onClick={handleExport} disabled={!filtered.length} className="flex items-center gap-1 font-semibold text-primary-dark disabled:opacity-40">
+                        <Download className="h-3.5 w-3.5" /> Exportar
+                    </button>
+                </span>
                 <label className="flex items-center gap-1">
                     Ordenar:
                     <span className="relative">
@@ -154,15 +169,18 @@ const DevDashboardPage: React.FC = () => {
                                     {r.avatar_url ? <img src={r.avatar_url} alt="" className="h-full w-full object-cover" /> : r.email?.[0]}
                                 </span>
                                 <span className="min-w-0 flex-1">
-                                    <span className="block truncate text-sm font-semibold text-primary-dark">{r.email}</span>
+                                    <span className="block truncate text-sm font-semibold text-primary-dark">{r.nome || r.email}</span>
+                                    {r.nome && <span className="block truncate text-xs text-gray-500">{r.email}</span>}
                                     <span className="block text-xs text-gray-400">
                                         {r.journeys_count} {r.journeys_count === 1 ? 'jornada' : 'jornadas'} · desde {new Date(r.created_at).toLocaleDateString('pt-BR')}
                                         {r.last_journey_date ? ` · última em ${formatDate(r.last_journey_date)}` : ''}
+                                        {r.last_seen_at ? ` · acesso em ${formatDay(r.last_seen_at)}` : ''}
                                     </span>
                                 </span>
                                 {r.role === 'admin' && <Tag className="bg-accent/15 text-accent">ADMIN</Tag>}
                                 {isNew(r) && <Tag className="bg-amber-100 text-amber-800">NOVO</Tag>}
-                                {isPro(r) && <Tag className="bg-primary-light text-primary-dark">PRO</Tag>}
+                                {isPaid(r) && <Tag className="bg-primary-light text-primary-dark">PRO</Tag>}
+                                {!isPaid(r) && hasCourtesy(r) && <Tag className="bg-green-100 text-green-800">CORTESIA</Tag>}
                                 {isPending(r) && <Tag className="bg-rose-100 text-rose-800">PENDENTE</Tag>}
                                 {isExpired(r) && <Tag className="bg-gray-100 text-gray-600">VENCIDO</Tag>}
                             </button>
