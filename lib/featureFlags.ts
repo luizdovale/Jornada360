@@ -8,4 +8,4 @@ export const GOOGLE_LOGIN = true;
 
 // Aviso "atualize o app" no Android antigo. Ligar só depois que a versão 3.1.0 estiver
 // disponível em produção na Play Store: antes disso não há o que atualizar.
-export const APP_UPDATE_NOTICE = false;
+export const APP_UPDATE_NOTICE = true;
